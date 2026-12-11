@@ -38,7 +38,7 @@ const document: TeacherDocumentSubmission = {
   job, latest_completed_job: job,
 };
 
-function setup() {
+function setup(findings: unknown[] = []) {
   let saved = structuredClone(initial);
   let current = structuredClone(document);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -47,7 +47,7 @@ function setup() {
     if (path === `${base}/settings`) return { data: structuredClone(saved) } as never;
     if (path === `${base}/paragraphs`) return { data: [{ paragraph_index: 2, automatic_type: "HEADING_1", paragraph_type: "HEADING_1", source: "HEURISTIC", excluded: false }] } as never;
     if (path === `${base}/preview`) return { data: { html: "", paragraph_count: 2 } } as never;
-    if (path.includes("/findings")) return { data: [], headers: { "x-has-more": "false", "x-total-count": "0" } } as never;
+    if (path.includes("/findings")) return { data: findings, headers: { "x-has-more": "false", "x-total-count": String(findings.length) } } as never;
     if (path.includes("/runs?")) return { data: [current.job, ...(current.job.id !== job.id ? [job] : [])], headers: { "x-has-more": "false" } } as never;
     if (path === base) return { data: structuredClone(current) } as never;
     throw new Error(`Unexpected request ${path}`);
@@ -138,5 +138,16 @@ it("saves before rechecking, reuses an uncertain request key, and keeps complete
   await screen.findByText("Новая проверка выполняется. Пока показан предыдущий готовый результат.");
   expect(screen.getByText("Замечаний не найдено")).toBeVisible();
   expect(screen.getByRole("button", { name: "Перепроверить" })).toBeDisabled();
+  client.clear();
+});
+
+it("explains when a found value is inherited from the document style", async () => {
+  const finding = { id: "f1", check_rule_id: null, sequence: 1, rule_type: "PARAGRAPH_SPACING_INDENTS", category: "formatting",
+    severity: "WARNING", code: "PARAGRAPH_INDENT_MISMATCH", property_name: "left_indent", location: { paragraph_index: 2 },
+    expected: { value: 0, unit: "mm" }, actual: { value: 1.993, unit: "mm", inherited: true }, finding_schema_version: 1 };
+  const direct = { ...finding, id: "f2", sequence: 2, actual: { value: 5, unit: "mm" } };
+  const { client } = setup([finding, direct]);
+  const hints = await screen.findAllByText("унаследовано от стиля документа, в самом абзаце не задано");
+  expect(hints).toHaveLength(1);
   client.clear();
 });

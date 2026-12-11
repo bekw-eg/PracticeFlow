@@ -12,7 +12,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Preserve the previous Debian image's UID/GID for existing storage volumes.
-RUN addgroup -S -g 101 practiceflow && adduser -S -u 100 -G practiceflow -h /app practiceflow
+# Alpine's baselayout now ships a klogd account (uid 100, gid 101). Free those IDs: they are kept
+# deliberately so existing storage volumes keep their ownership.
+RUN (deluser klogd || true) && (delgroup klogd || true) \
+    && addgroup -S -g 101 practiceflow && adduser -S -u 100 -G practiceflow -h /app practiceflow
 
 COPY --chown=practiceflow:practiceflow . .
 RUN mkdir -p /app/storage_data \

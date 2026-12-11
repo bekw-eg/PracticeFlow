@@ -324,7 +324,7 @@ function TeacherDocumentReview({ submissionId }: { submissionId: string | undefi
             {typeof finding.location.paragraph_type === "string" && <span className="mt-1 block text-xs">{t(`paragraphTypes.${finding.location.paragraph_type}` as never)}</span>}
             <span className="mt-2 block text-xs font-semibold text-[var(--color-brand-700)]">{locationText(finding)}</span>
             {positions[finding.id]?.excerpt && <span className="mt-2 block break-words text-xs text-[var(--color-ink-soft)]">«{positions[finding.id].excerpt}»</span>}
-            <dl className="mt-2 grid grid-cols-2 gap-2 text-xs"><div><dt className="font-semibold">{t("expected")}</dt><dd>{formatMetric(finding.expected)}</dd></div><div><dt className="font-semibold">{t("actual")}</dt><dd>{formatMetric(finding.actual)}</dd></div></dl>
+            <dl className="mt-2 grid grid-cols-2 gap-2 text-xs"><div><dt className="font-semibold">{t("expected")}</dt><dd>{formatMetric(finding.expected)}</dd></div><div><dt className="font-semibold">{t("actual")}</dt><dd>{formatMetric(finding.actual)}{finding.actual.inherited === true && <span className="mt-0.5 block font-normal text-[var(--color-muted)]">{t("inheritedFromStyle")}</span>}</dd></div></dl>
           </button>)}
           {allFindings.length > PAGE_SIZE && <PaginationControls pagination={{ offset, limit: PAGE_SIZE, total: allFindings.length, hasMore: offset + PAGE_SIZE < allFindings.length }} onPageChange={(next) => { setOffset(next); setSelectedFinding(null); }} isFetching={findings.isFetching} label={t("remarks")} />}
         </div>

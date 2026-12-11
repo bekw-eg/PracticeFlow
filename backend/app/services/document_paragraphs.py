@@ -13,13 +13,35 @@ SECTION_NAMES = {
     "введение", "заключение", "содержание", "оглавление", "список литературы",
     "список использованных источников", "список использованной литературы", "приложения",
     "кіріспе", "қорытынды", "мазмұны", "пайдаланылған әдебиеттер", "әдебиеттер тізімі",
-    "пайдаланылған әдебиеттер тізімі", "қосымшалар",
+    "пайдаланылған әдебиеттер тізімі", "қосымшалар", "қосымша", "приложение", "appendix",
     "introduction", "conclusion", "conclusions", "contents", "table of contents",
     "references", "bibliography", "appendices", "abstract",
 }
 CAPTION = re.compile(r"^(?:(?:рисунок|рис\.?|таблица|табл\.?|figure|fig\.?|table|сурет|кесте)\s*[\dIVX]|\d+(?:[.\-]\d+)*\s*[-–—]?\s*(?:сурет|кесте)\b)", re.I)
 NUMBERED = re.compile(r"^(\d{1,3}(?:\.\d{1,3}){0,5})([.)]?)\s+(.+)$")
 CHAPTER = re.compile(r"^(?:глава|раздел|chapter|тарау|бөлім)\s+[\dIVX]+\b|^\d+\s*[-–—]?\s*(?:тарау|бөлім)\b", re.I)
+
+
+AUXILIARY_STYLE = re.compile(r"caption|подпись|toc\s*\d|оглавление|table\s*of\s*contents", re.I)
+
+
+def auxiliary_kind(paragraph, resolver):
+    """Why a paragraph is not running body text: "TABLE_CELL" or "CAPTION", else None.
+
+    Table cells (including a table-based table of contents) and figure/table
+    captions have their own conventional formatting, so layout rules written
+    for body text must not judge them.
+    """
+    if paragraph.xpath("ancestor::w:tc", namespaces=NS):
+        return "TABLE_CELL"
+    ppr = paragraph.find("w:pPr", NS)
+    style_id = _attr(ppr.find("w:pStyle", NS), "val") if ppr is not None else None
+    names = " ".join((_attr(style, "styleId") or "") + " " + (_attr(style.find("w:name", NS), "val") or "")
+                     for style in resolver._chain(style_id))
+    if AUXILIARY_STYLE.search(names):
+        return "CAPTION"
+    text = " ".join("".join(node.text or "" for node in paragraph.findall(".//w:t", NS)).split())
+    return "CAPTION" if text and CAPTION.match(text) else None
 
 
 def paragraph_structure(paragraph, resolver):

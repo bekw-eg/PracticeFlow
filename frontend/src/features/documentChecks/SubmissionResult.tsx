@@ -72,7 +72,7 @@ export function SubmissionResult({ submission }: {
           <strong>{t(`findingCodes.${finding.code}` as never, { defaultValue: finding.code })}</strong>
         </div>
         <p className="mt-1 text-xs text-[var(--color-muted)]">{findingLocation(finding.location)}</p>
-        <dl className="mt-2 grid grid-cols-2 gap-2 text-xs"><div><dt className="font-semibold">{t("expected")}</dt><dd>{formatMetric(finding.expected)}</dd></div><div><dt className="font-semibold">{t("actual")}</dt><dd>{formatMetric(finding.actual)}</dd></div></dl>
+        <dl className="mt-2 grid grid-cols-2 gap-2 text-xs"><div><dt className="font-semibold">{t("expected")}</dt><dd>{formatMetric(finding.expected)}</dd></div><div><dt className="font-semibold">{t("actual")}</dt><dd>{formatMetric(finding.actual)}{finding.actual.inherited === true && <span className="mt-0.5 block font-normal text-[var(--color-muted)]">{t("inheritedFromStyle")}</span>}</dd></div></dl>
       </article>)}
       {findings.data && <PaginationControls pagination={findings.data} onPageChange={setOffset} isFetching={findings.isFetching} label={t("checkFindings")} />}
     </div>}

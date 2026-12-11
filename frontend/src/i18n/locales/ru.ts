@@ -365,6 +365,7 @@ export const ru = {
     findingDocument: "Документ",
     expected: "Требуется",
     actual: "Обнаружено",
+    inheritedFromStyle: "унаследовано от стиля документа, в самом абзаце не задано",
     severities: { INFO: "Информация", WARNING: "Предупреждение", ERROR: "Ошибка" },
     findingCodes: {
       PARAGRAPH_ALIGNMENT_MISMATCH: "Неверное выравнивание", HEADING_BOLD_MISMATCH: "Неверное начертание заголовка", HEADING_NUMBERING_MISSING: "Отсутствует номер заголовка",
