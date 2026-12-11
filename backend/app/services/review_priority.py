@@ -73,8 +73,14 @@ def assess_priority(
     findings_truncated: bool,
     paragraph_count: int | None,
     similarity_percent: float | None,
+    red_errors_per_100: float = RED_ERRORS_PER_100_PARAGRAPHS,
+    red_issues_per_100: float = RED_ISSUES_PER_100_PARAGRAPHS,
 ) -> PriorityAssessment:
-    """Classify one submission into a priority level with stable reason codes."""
+    """Classify one submission into a priority level with stable reason codes.
+
+    The density thresholds default to the module constants; calibration
+    (see review_priority_calibration.py) passes candidates to compare them.
+    """
     if job_status == DocumentCheckJobStatus.FAILED:
         return PriorityAssessment(
             level=PriorityLevel.FAILED,
@@ -108,9 +114,9 @@ def assess_priority(
         red_reasons.append("FINDINGS_TRUNCATED")
     if not density_unknown:
         assert errors_per_100 is not None and issues_per_100 is not None
-        if errors_per_100 >= RED_ERRORS_PER_100_PARAGRAPHS:
+        if errors_per_100 >= red_errors_per_100:
             red_reasons.append("HIGH_ERROR_DENSITY")
-        if issues_per_100 >= RED_ISSUES_PER_100_PARAGRAPHS:
+        if issues_per_100 >= red_issues_per_100:
             red_reasons.append("HIGH_ISSUE_DENSITY")
     else:
         if error_count >= RED_ERROR_COUNT_FALLBACK:
