@@ -374,6 +374,7 @@ export const en = {
     findingDocument: "Document",
     expected: "Expected",
     actual: "Found",
+    inheritedFromStyle: "inherited from the document style, not set on the paragraph itself",
     severities: { INFO: "Info", WARNING: "Warning", ERROR: "Error" },
     findingCodes: {
       PARAGRAPH_ALIGNMENT_MISMATCH: "Incorrect alignment", HEADING_BOLD_MISMATCH: "Incorrect heading weight", HEADING_NUMBERING_MISSING: "Heading number missing",

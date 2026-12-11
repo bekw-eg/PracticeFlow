@@ -12,7 +12,7 @@ from lxml import etree
 
 from app.models.enums import CheckRuleSeverity, CheckRuleType, EXECUTABLE_CHECK_RULE_TYPES
 
-ANALYZER_VERSION = "phase-2.6.0"
+ANALYZER_VERSION = "phase-2.7.0"
 FINDING_SCHEMA_VERSION = 1
 SUPPORTED_RULE_TYPES = EXECUTABLE_CHECK_RULE_TYPES
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -297,7 +297,7 @@ class DocumentAnalyzer:
         ))
 
     def analyze(self, source: str | Path | BinaryIO, rules: list[AnalyzerRule], paragraph_overrides=None, page_exclusions=None) -> tuple[list[AnalyzerFinding], dict[str, Any]]:
-        from app.services.document_paragraphs import classify_paragraphs
+        from app.services.document_paragraphs import auxiliary_kind, classify_paragraphs
         from app.services.document_page_exclusions import PageExclusionScope
         self.page_exclusions = PageExclusionScope(page_exclusions)
         self.findings = []
@@ -308,11 +308,21 @@ class DocumentAnalyzer:
             theme = _xml(package.read("word/theme/theme1.xml")) if "word/theme/theme1.xml" in package.namelist() else None
         resolver = _Styles(styles, theme)
         scope = first_page_scope(document, resolver)
-        self.paragraph_types = {item["paragraph_index"]: item["paragraph_type"]
-                                for item in classify_paragraphs(document, resolver, paragraph_overrides)}
-        heading_types = {f"HEADING_{level['level']}" for rule in rules if rule.rule_type == CheckRuleType.HEADINGS
-                         for level in rule.config["levels"]}
-        body_scope = self._type_scope(document, scope, set(self.paragraph_types.values()) - heading_types)
+        classified = classify_paragraphs(document, resolver, paragraph_overrides)
+        self.paragraph_types = {item["paragraph_index"]: item["paragraph_type"] for item in classified}
+        manual = {item["paragraph_index"] for item in classified if item["source"] == "MANUAL"}
+        # Headings are never judged by body-text rules, whether or not the
+        # profile also has heading rules.
+        body_kinds = {kind for kind in set(self.paragraph_types.values()) if not kind.startswith("HEADING_")}
+        body_scope = self._type_scope(document, scope, body_kinds)
+        # Table cells (also a table-based table of contents) and captions have
+        # their own conventional layout, so layout rules skip them. A paragraph
+        # the teacher set to BODY by hand is always judged as body text.
+        auxiliary = {paragraph for index, paragraph in enumerate(document.findall(".//w:p", NS), 1)
+                     if paragraph in body_scope.paragraphs and index not in manual and auxiliary_kind(paragraph, resolver)}
+        layout_scope = replace(body_scope, paragraphs=body_scope.paragraphs - auxiliary,
+                               runs={run for run in body_scope.runs
+                                     if not any(ancestor in auxiliary for ancestor in run.iterancestors(f"{{{W}}}p"))})
         evaluated = 0
         skipped = 0
         for rule in rules:
@@ -325,7 +335,7 @@ class DocumentAnalyzer:
             elif rule.rule_type == CheckRuleType.FONTS_SIZES:
                 self._fonts(rule, document, resolver, body_scope)
             elif rule.rule_type == CheckRuleType.PARAGRAPH_SPACING_INDENTS:
-                self._paragraphs(rule, document, resolver, body_scope)
+                self._paragraphs(rule, document, resolver, layout_scope)
             elif rule.rule_type == CheckRuleType.HEADINGS:
                 self._headings(rule, document, resolver, scope)
         paragraph_count = 0
@@ -440,12 +450,19 @@ class DocumentAnalyzer:
             location = {"part": "word/document.xml", "paragraph_index": index}
             def attr(tag, name):
                 return resolver.property_attr(properties, tag, name)
+            direct = paragraph.find("w:pPr", NS)
+
+            def inherited(tag: str, *names: str) -> dict[str, bool]:
+                """{"inherited": True} when the value comes from a style or the document defaults,
+                not from the paragraph itself, so the teacher can tell why Word shows no visible difference."""
+                node = direct.find(f"w:{tag}", NS) if direct is not None else None
+                return {"inherited": True} if node is None or all(_attr(node, name) is None for name in names) else {}
             alignment = attr("jc", "val") or "left"
             actual_alignment = {"left": "LEFT", "start": "LEFT", "center": "CENTER", "right": "RIGHT",
                                 "end": "RIGHT", "both": "JUSTIFY", "distribute": "JUSTIFY"}.get(alignment, "UNKNOWN")
             if rule.config.get("alignment") is not None and actual_alignment != rule.config["alignment"]:
                 self._add(rule, "PARAGRAPH_ALIGNMENT_MISMATCH", "alignment", location,
-                          {"value": rule.config["alignment"]}, {"value": actual_alignment})
+                          {"value": rule.config["alignment"]}, {"value": actual_alignment, **inherited("jc", "val")})
             values: dict[str, tuple[float, str]] = {
                 "space_before": (_number(attr("spacing", "before")) / 20, "pt"),
                 "space_after": (_number(attr("spacing", "after")) / 20, "pt"),
@@ -456,7 +473,8 @@ class DocumentAnalyzer:
             if rule.config.get("line_spacing") is not None and (line_rule != "auto" or abs(actual_line - rule.config["line_spacing"]) > 0.01):
                 self._add(rule, "PARAGRAPH_SPACING_MISMATCH", "line_spacing", location,
                           {"value": rule.config["line_spacing"], "unit": "multiple", "mode": "auto"},
-                          {"value": _round(actual_line), "unit": "multiple" if line_rule == "auto" else "pt", "mode": line_rule})
+                          {"value": _round(actual_line), "unit": "multiple" if line_rule == "auto" else "pt", "mode": line_rule,
+                           **inherited("spacing", "line", "lineRule")})
             left = attr("ind", "left") or attr("ind", "start")
             right = attr("ind", "right") or attr("ind", "end")
             # firstLine/hanging are mutually exclusive at each inheritance level.
@@ -476,6 +494,9 @@ class DocumentAnalyzer:
                 "first_line_indent": "first_line_indent_mm", "left_indent": "left_indent_mm",
                 "right_indent": "right_indent_mm",
             }
+            origin = {"space_before": ("spacing", "before"), "space_after": ("spacing", "after"),
+                      "first_line_indent": ("ind", "firstLine", "hanging"), "left_indent": ("ind", "left", "start"),
+                      "right_indent": ("ind", "right", "end")}
             for property_name, (actual, unit) in values.items():
                 expected = rule.config.get(expected_names[property_name])
                 if expected is None:
@@ -484,7 +505,8 @@ class DocumentAnalyzer:
                 if abs(actual - expected) > tolerance:
                     code = "PARAGRAPH_SPACING_MISMATCH" if property_name.startswith("space_") else "PARAGRAPH_INDENT_MISMATCH"
                     self._add(rule, code, property_name, location,
-                              {"value": expected, "unit": unit}, {"value": _round(actual), "unit": unit})
+                              {"value": expected, "unit": unit},
+                              {"value": _round(actual), "unit": unit, **inherited(*origin[property_name])})
 
 
 def analyze_document(source: str | Path | BinaryIO, rules: list[AnalyzerRule], *, max_findings: int, paragraph_overrides=None, page_exclusions=None):

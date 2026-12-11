@@ -375,6 +375,7 @@ export const kk = {
     findingDocument: "Құжат",
     expected: "Талап",
     actual: "Табылғаны",
+    inheritedFromStyle: "құжат стилінен мұраланған, абзацта өзінде көрсетілмеген",
     severities: { INFO: "Ақпарат", WARNING: "Ескерту", ERROR: "Қате" },
     findingCodes: {
       PARAGRAPH_ALIGNMENT_MISMATCH: "Туралау дұрыс емес", HEADING_BOLD_MISMATCH: "Тақырып қалыңдығы дұрыс емес", HEADING_NUMBERING_MISSING: "Тақырып нөмірі жоқ",
