@@ -1,6 +1,6 @@
 # Test-only replacement for discontinued upstream registry images.
 # golang:1.26-alpine (manifest resolved 2026-10-05)
-FROM golang@sha256:8ac98ca534ac3f51e1f420a1dd2c15e74c75cfa0f23f3ad27eb5d7236c349a0c AS build
+FROM golang:1.26-alpine@sha256:8ac98ca534ac3f51e1f420a1dd2c15e74c75cfa0f23f3ad27eb5d7236c349a0c AS build
 
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOSUMDB=sum.golang.org GODEBUG=http2client=0
 # Use HTTP/1.1 for Go downloads to avoid transient HTTP/2 sumdb stream errors.
@@ -26,7 +26,7 @@ RUN set -eu; \
     cp "$mc_dir/LICENSE" /licenses/mc-LICENSE
 
 # alpine:3.24 (manifest resolved 2026-10-05)
-FROM alpine@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
+FROM alpine:3.24@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
 RUN apk add --no-cache ca-certificates curl \
     && addgroup -g 10001 minio \
     && adduser -D -u 10001 -G minio minio \
