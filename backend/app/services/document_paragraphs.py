@@ -7,7 +7,7 @@ from typing import BinaryIO
 from pathlib import Path
 import zipfile
 
-from app.services.document_analyzer import NS, _Styles, _attr, _xml, first_page_scope
+from app.services.document_analyzer import NS, W, _Styles, _attr, _xml, first_page_scope
 
 SECTION_NAMES = {
     "введение", "заключение", "содержание", "оглавление", "список литературы",
@@ -20,6 +20,84 @@ SECTION_NAMES = {
 CAPTION = re.compile(r"^(?:(?:рисунок|рис\.?|таблица|табл\.?|figure|fig\.?|table|сурет|кесте)\s*[\dIVX]|\d+(?:[.\-]\d+)*\s*[-–—]?\s*(?:сурет|кесте)\b)", re.I)
 NUMBERED = re.compile(r"^(\d{1,3}(?:\.\d{1,3}){0,5})([.)]?)\s+(.+)$")
 CHAPTER = re.compile(r"^(?:глава|раздел|chapter|тарау|бөлім)\s+[\dIVX]+\b|^\d+\s*[-–—]?\s*(?:тарау|бөлім)\b", re.I)
+
+
+TOC_TITLES = {"мазмұны", "мазмұн", "содержание", "оглавление", "contents", "table of contents"}
+PLAIN_NUMBER = re.compile(r"^\d{1,3}(?:\.\d{1,3}){0,5}\.?$")
+PAGE_NUMBER = re.compile(r"^\d{1,4}(?:\s*[-–—]\s*\d{1,4})?$")
+TRAILING_PAGE = re.compile(r"[\s.\u2026_\-–—]*\t?\s*\d{1,4}$")
+TOC_STYLE = re.compile(r"toc\s*\d|оглавление|table\s*of\s*contents", re.I)
+
+
+def _flat(text):
+    return " ".join(text.replace("\u00a0", " ").split())
+
+
+def _title_key(text):
+    return _flat(text).casefold().strip(" .:\t")
+
+
+def table_of_contents(document, resolver):
+    """Titles listed in the document's own table of contents -> heading level.
+
+    The TOC title is followed by table rows ("1.1 | Title | 5") or by lines
+    ("1.1 Title<tab>5"). Returns ({title key: level}, set of TOC paragraphs).
+    Only the first table of contents is read; nothing is returned when no
+    TOC title is found.
+    """
+    body = document.find("w:body", NS)
+    if body is None:
+        return {}, set()
+    children = list(body)
+    start = next((i for i, child in enumerate(children)
+                  if child.tag == f"{{{W}}}p" and _title_key("".join(child.itertext())) in TOC_TITLES), None)
+    if start is None:
+        return {}, set()
+    titles: dict[str, int] = {}
+    region: set = set()
+
+    def add(number, title):
+        key = _title_key(title)
+        if len(key) >= 6 and key not in TOC_TITLES:
+            level = min(number.rstrip(".").count(".") + 1, 6) if number else 1
+            titles.setdefault(key, level)
+
+    for child in children[start + 1:]:
+        if child.tag == f"{{{W}}}tbl":
+            for row in child.findall("w:tr", NS):
+                region.update(row.findall(".//w:p", NS))
+                cells = [_flat("".join(cell.itertext())) for cell in row.findall("w:tc", NS)]
+                cells = [cell for cell in cells if cell]
+                number = next((cell for cell in cells if PLAIN_NUMBER.match(cell) and "." in cell.rstrip(".")), "")
+                if not number and len(cells) > 2 and PLAIN_NUMBER.match(cells[0]):
+                    number = cells[0]
+                titles_in_row = [cell for cell in cells if cell != number and not PAGE_NUMBER.match(cell)]
+                if titles_in_row:
+                    title = max(titles_in_row, key=len)
+                    prefixed = NUMBERED.match(title)
+                    if prefixed and not number:
+                        number, title = prefixed[1], prefixed[3]
+                    add(number, title)
+            continue
+        if child.tag != f"{{{W}}}p":
+            break
+        text = _flat("".join(child.itertext()))
+        if not text:
+            continue
+        ppr = child.find("w:pPr", NS)
+        style_id = _attr(ppr.find("w:pStyle", NS), "val") if ppr is not None else None
+        names = " ".join((_attr(style, "styleId") or "") + " " + (_attr(style.find("w:name", NS), "val") or "")
+                         for style in resolver._chain(style_id))
+        is_line = child.find(".//w:tab", NS) is not None or TOC_STYLE.search(names)
+        if not (is_line and TRAILING_PAGE.search(text)):
+            if titles:
+                break
+            continue
+        region.add(child)
+        entry = TRAILING_PAGE.sub("", text).strip()
+        numbered = NUMBERED.match(entry)
+        add(numbered[1] if numbered else "", numbered[3] if numbered else entry)
+    return titles, region
 
 
 AUXILIARY_STYLE = re.compile(r"caption|подпись|toc\s*\d|оглавление|table\s*of\s*contents", re.I)
@@ -83,10 +161,11 @@ def classify_paragraphs(document, resolver, overrides=None):
                     sizes[size] += count
         records.append((paragraph, text, formats, structural))
     body_size = sizes.most_common(1)[0][0] if sizes else 14
+    toc_titles, toc_region = table_of_contents(document, resolver)
     output = []
     for index, (paragraph, text, formats, structural) in enumerate(records, 1):
         kind, source = structural or ("BODY", "BODY")
-        if structural is None and text and len(text) <= 160 and len(text.split()) <= 18:
+        if structural is None and text and len(text) <= 160 and len(text.split()) <= 18 and paragraph not in toc_region:
             props = resolver.paragraph_properties(paragraph)
             ppr = paragraph.find("w:pPr", NS)
             style_id = _attr(ppr.find("w:pStyle", NS), "val") if ppr is not None else ""
@@ -106,6 +185,7 @@ def classify_paragraphs(document, resolver, overrides=None):
             emphasis = bold or larger or kept or (text.isupper() and len(text) > 4)
             if not excluded_style and not in_table and not CAPTION.match(text):
                 normalized = text.casefold().strip(" .:\t")
+                toc_level = toc_titles.get(_title_key(numbered[3] if numbered else text))
                 if normalized in SECTION_NAMES and listing is None:
                     kind, source = "HEADING_1", "HEURISTIC"
                 elif CHAPTER.match(text) and not text.endswith((".", ";", ":", "?", "!")):
@@ -129,6 +209,9 @@ def classify_paragraphs(document, resolver, overrides=None):
                     # Short custom titles need multiple signals. Centering alone,
                     # or with bold alone, cannot promote an ordinary paragraph.
                     kind, source = "HEADING_1", "HEURISTIC"
+                if kind == "BODY" and toc_level is not None:
+                    # The document's own table of contents lists this exact title.
+                    kind, source = f"HEADING_{toc_level}", "HEURISTIC"
         automatic = kind
         if (manual := overrides.get(str(index))) is not None:
             kind, source = manual, "MANUAL"
