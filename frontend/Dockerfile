@@ -17,7 +17,7 @@ FROM nginxinc/nginx-unprivileged:1.30.4-alpine3.24@sha256:adf5042a17f4ecdd200c59
 # alpine:3.24 (manifest resolved 2026-10-05)
 # A fresh runtime installs fixed libraries without carrying stale APK packages
 # from the otherwise current upstream Nginx image.
-FROM alpine:3.24@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 RUN apk upgrade --no-cache && apk add --no-cache ca-certificates pcre2 zlib libssl3 libcrypto3 \
     && (deluser klogd || true) && (delgroup klogd || true) \
     && addgroup -g 101 nginx && adduser -D -u 101 -G nginx nginx \
