@@ -28,7 +28,7 @@ export function BrandMark({
         aria-label={t("brandSymbolLabel")}
         className="size-10 shrink-0"
       >
-        <rect width="40" height="40" rx="8" fill="var(--color-brand-700)" />
+        <rect width="40" height="40" rx="8" fill="var(--color-brand-500)" />
         <path
           d="M10.5 29.5v-19h6.2c4.2 0 6.7 2.15 6.7 5.65 0 3.55-2.5 5.85-6.7 5.85h-6.2m0-6.1h6c1.55 0 2.45-.62 2.45-1.75 0-1.1-.9-1.7-2.45-1.7h-6"
           fill="none"
@@ -40,14 +40,14 @@ export function BrandMark({
         <path
           d="M25.7 29.5v-19h7.2m-7.2 8.2h5.6"
           fill="none"
-          stroke="#c8d1ef"
+          stroke="#9af1dd"
           strokeWidth="2.2"
           strokeLinecap="square"
         />
       </svg>
       {!compact && (
         <span className="min-w-0">
-          <span className={`block truncate text-[17px] font-bold tracking-[-0.025em] ${inverse ? "text-white" : "text-[var(--color-ink)]"}`}>
+          <span className={`block truncate text-xl font-bold tracking-[-0.025em] ${inverse ? "text-white" : "text-[var(--color-ink)]"}`}>
             PracticeFlow
           </span>
           {showPrinciple && (

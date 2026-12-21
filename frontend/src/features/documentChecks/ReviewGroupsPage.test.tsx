@@ -74,7 +74,7 @@ it("creates a group and opens it without student accounts", async () => {
   mockGroup();
   const post = vi.spyOn(api, "post").mockResolvedValue({ data: group } as never);
   setup(undefined, "/review-groups");
-  await screen.findByText("Групп пока нет. Создайте первую группу выше.");
+  await screen.findByText("Создайте первую группу, чтобы добавить работы студентов.");
   fireEvent.change(screen.getByLabelText("Название группы"), { target: { value: " БК 2405 " } });
   fireEvent.click(screen.getByRole("button", { name: "Создать", exact: true }));
   await screen.findByRole("heading", { name: "БК 2405" });

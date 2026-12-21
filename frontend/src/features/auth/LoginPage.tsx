@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "./useAuth";
-import { ArrowRightIcon, BuildingLibraryIcon, KeyIcon, LockClosedIcon, UserIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowRightIcon, BuildingLibraryIcon, CheckIcon, AcademicCapIcon, KeyIcon, LockClosedIcon, UserIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { getApiErrorPresentation } from "../../lib/apiError";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "../../components/LanguageSwitcher";
@@ -39,67 +39,84 @@ export function LoginPage() {
   };
 
   return (
-    <main className="grid min-h-screen bg-[var(--color-surface)] lg:grid-cols-[minmax(320px,0.82fr)_minmax(520px,1.18fr)]">
-      <section className="relative flex min-h-[190px] flex-col justify-between overflow-hidden bg-[var(--color-brand-700)] p-6 text-white sm:p-9 lg:min-h-screen lg:p-12" aria-label={t("common:appName")}>
-        <BrandMark inverse showPrinciple />
-        <div className="hidden max-w-lg lg:block">
-          <div className="mb-8 h-px w-16 bg-white/45" />
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/65">{t("common:universityWorkspace")}</p>
-          <p className="mt-4 max-w-md text-4xl font-semibold leading-[1.15] tracking-[-0.035em]">{t("auth:platformDescription")}</p>
-          <p className="mt-6 text-base font-medium text-white/75">{t("common:brandPrinciple")}</p>
-        </div>
-        <div className="pointer-events-none absolute -bottom-16 -right-16 size-64 border border-white/10" aria-hidden="true"><div className="absolute inset-10 border border-white/10" /><div className="absolute inset-20 border border-white/10" /></div>
-      </section>
-      <section className="relative flex items-center justify-center px-4 py-8 sm:px-8 lg:py-12">
-        <LanguageSwitcher className="absolute right-4 top-4 sm:right-7 sm:top-6" />
-        <div className="w-full max-w-[460px]">
-          <div className="mb-6 lg:hidden"><p className="text-sm text-[var(--color-muted)]">{t("auth:platformDescription")}</p></div>
-          <form onSubmit={handleSubmit} className="card p-6 sm:p-8">
-          <div className="mb-7 border-b border-[var(--color-border)] pb-5"><p className="page-kicker">{t("auth:welcome")}</p><h1 className="mt-1 text-2xl font-semibold tracking-[-0.025em] text-[var(--color-ink)]">{t("auth:signInHeading")}</h1></div>
-          <div className="space-y-4">
-            <Field label={t("auth:organization")} icon={BuildingLibraryIcon}>
-              <input
-                value={organizationSlug}
-                onChange={(e) => setOrganizationSlug(e.target.value)}
-                className="input"
-                placeholder="demo-university"
-                required
-              />
-            </Field>
-            <Field label={t("auth:email")} icon={UserIcon}>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="input"
-                placeholder="teacher@demo.edu"
-                required
-              />
-            </Field>
-            <Field label={t("auth:password")} icon={LockClosedIcon}>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="input"
-                placeholder="••••••••"
-                required
-              />
-            </Field>
+    <main className="grid min-h-dvh grid-rows-[auto_1fr] bg-white lg:grid-rows-1 lg:grid-cols-[46%_1fr]">
+      <section className="login-cover relative flex flex-col justify-between gap-10 overflow-hidden px-3 py-5 text-white min-[380px]:px-5 sm:px-10 lg:p-[5vw]" aria-label={t("common:appName")}>
+        <BrandMark inverse />
+        <div className="login-paper" aria-hidden="true">
+          <div className="login-sheet">
+            <AcademicCapIcon className="w-1/4 text-brand-600" />
+            <div className="login-lines" />
+            <span className="absolute -right-[15%] bottom-[5%] grid aspect-square w-[43%] place-items-center rounded-full border-4 border-navy bg-teal-200 text-teal-950">
+              <CheckIcon className="size-3/5" strokeWidth={2.5} />
+            </span>
           </div>
+        </div>
+        <div className="relative hidden max-w-xl lg:block">
+          <p className="text-balance text-[clamp(2rem,3vw,3.5rem)] font-semibold leading-[1.12] tracking-[-0.04em]">{t("auth:platformDescription")}</p>
+          <p className="mt-5 text-base text-slate-300">{t("common:brandPrinciple")}</p>
+        </div>
+      </section>
+      <section className="flex items-center justify-center px-6 py-10 sm:px-10 lg:py-20">
+        <LanguageSwitcher className="absolute right-3 top-5 min-[380px]:right-5 sm:right-10 lg:top-8" />
+        <div className="w-full max-w-[420px]">
+          <form onSubmit={handleSubmit}>
+            <div className="mb-8">
+              <p className="page-kicker">{t("auth:welcome")}</p>
+              <h1 className="mt-2 text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{t("auth:signInHeading")}</h1>
+              <p className="page-description lg:hidden">{t("auth:platformDescription")}</p>
+            </div>
+            <div className="space-y-4">
+              <Field label={t("auth:organization")} icon={BuildingLibraryIcon}>
+                <input
+                  name="organization"
+                  autoComplete="organization"
+                  spellCheck={false}
+                  value={organizationSlug}
+                  onChange={(e) => setOrganizationSlug(e.target.value)}
+                  className="input min-h-12"
+                  placeholder="demo-university"
+                  required
+                />
+              </Field>
+              <Field label={t("auth:email")} icon={UserIcon}>
+                <input
+                  type="email"
+                  name="email"
+                  spellCheck={false}
+                  autoComplete="username"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="input min-h-12"
+                  placeholder="teacher@demo.edu"
+                  required
+                />
+              </Field>
+              <Field label={t("auth:password")} icon={LockClosedIcon}>
+                <input
+                  type="password"
+                  name="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="input min-h-12"
+                  placeholder="••••••••"
+                  required
+                />
+              </Field>
+            </div>
 
-          {error !== null && <LoginError error={error} />}
+            {error !== null && <LoginError error={error} />}
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="btn btn-primary mt-6 w-full"
-          >
-            {isSubmitting ? t("auth:signingIn") : <>{t("auth:signIn")}<ArrowRightIcon className="size-4" /></>}
-          </button>
-          <button type="button" onClick={() => setAccessDialogOpen(true)} className="mt-4 w-full text-sm font-semibold text-[var(--color-brand-600)] hover:text-[var(--color-brand-700)]">
-            {t("auth:cantSignIn")} <span className="underline underline-offset-2">{t("auth:recoverAccess")}</span>
-          </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="btn btn-primary mt-7 min-h-12 w-full text-base"
+            >
+              {isSubmitting ? t("auth:signingIn") : <>{t("auth:signIn")}<ArrowRightIcon className="size-4" /></>}
+            </button>
+            <button type="button" onClick={() => setAccessDialogOpen(true)} className="mt-5 w-full text-sm text-muted hover:text-ink">
+              {t("auth:cantSignIn")} <span className="font-semibold text-brand-600 underline underline-offset-4">{t("auth:recoverAccess")}</span>
+            </button>
           </form>
         </div>
       </section>
@@ -132,8 +149,8 @@ function AccessRequestDialog({ initialEmail, initialOrganizationSlug, onClose }:
   const errorMessage = presentation?.status === 429 ? t("auth:passwordResetRateLimited") : presentation?.description;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-ink)]/45 p-4" role="presentation">
-      <section className="card w-full max-w-md p-6 sm:p-7" role="dialog" aria-modal="true" aria-labelledby="access-request-heading" aria-describedby="access-request-description">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-navy/55 p-4" role="presentation">
+      <section className="card my-auto w-full max-w-md p-6 sm:p-7" role="dialog" aria-modal="true" aria-labelledby="access-request-heading" aria-describedby="access-request-description">
         <div className="flex items-start justify-between gap-4"><div className="flex size-11 items-center justify-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-600)]"><KeyIcon aria-hidden="true" className="size-6" /></div><button type="button" onClick={onClose} className="rounded-lg p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-ink)]" aria-label={t("auth:closeRecoveryDialog")}><XMarkIcon aria-hidden="true" className="size-5" /></button></div>
         <h2 id="access-request-heading" className="mt-4 font-display text-xl font-bold text-[var(--color-ink)]">{t("auth:recoverAccessHeading")}</h2>
         {state === "submitted" ? <div className="mt-4"><p className="rounded-xl bg-[var(--color-success-50)] px-3 py-2.5 text-sm leading-6 text-[var(--color-success-500)]" role="status">{t("auth:passwordResetRequestSent")}</p><p className="mt-4 text-sm leading-6 text-[var(--color-muted)]">{t("auth:contactAdministrator")}</p><button type="button" onClick={onClose} className="btn btn-primary mt-5 w-full">{t("auth:closeRecoveryDialog")}</button></div> : <form onSubmit={requestAccess} className="mt-4 space-y-4"><p id="access-request-description" className="text-sm leading-6 text-[var(--color-muted)]">{t("auth:recoverAccessDescription")}</p><label className="block"><span className="form-label flex items-center gap-1.5"><BuildingLibraryIcon aria-hidden="true" className="size-4" />{t("auth:organization")}</span><input value={organizationSlug} onChange={(event) => setOrganizationSlug(event.target.value)} className="input" required /></label><label className="block"><span className="form-label flex items-center gap-1.5"><UserIcon aria-hidden="true" className="size-4" />{t("auth:email")}</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="input" required /></label><p className="rounded-xl bg-[var(--color-surface)] px-3 py-2.5 text-sm leading-6 text-[var(--color-muted)]">{t("auth:contactAdministrator")}</p>{state === "error" && <p className="rounded-xl bg-[var(--color-danger-50)] px-3 py-2.5 text-sm font-medium text-[var(--color-danger-500)]" role="alert">{errorMessage}</p>}<button disabled={state === "submitting"} className="btn btn-primary w-full">{state === "submitting" ? t("auth:sendingRecoveryInstructions") : t("auth:sendRecoveryInstructions")}</button></form>}

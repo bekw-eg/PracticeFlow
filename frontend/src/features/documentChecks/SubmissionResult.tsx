@@ -50,9 +50,9 @@ export function SubmissionResult({ submission }: {
   };
 
   if (resultJob.status !== "COMPLETED" || !summary) return <Link className="font-semibold text-[var(--color-brand-600)]" to={`/document-checks/${submission.id}`}>{t("openReview")}</Link>;
-  if (summary.first_page_exclusion === "BOUNDARY_UNKNOWN" || summary.first_page_exclusion === "NO_CONTENT") return <div className="min-w-56 max-w-sm text-sm"><CheckScopeNotice summary={summary} /><Link className="mt-2 inline-flex font-semibold text-[var(--color-brand-600)]" to={`/document-checks/${submission.id}`}>{t("openReview")}</Link></div>;
-  if (summary.rules_evaluated === 0) return <div className="min-w-56 text-sm"><p className="font-semibold text-[var(--color-danger-500)]">{t("noRulesEvaluated")}</p><p className="mt-1 text-xs text-[var(--color-muted)]">{t("rulesChecked", { checked: 0, total: summary.rules_total })}</p><Link className="mt-2 inline-flex font-semibold text-[var(--color-brand-600)]" to={`/document-checks/${submission.id}`}>{t("openReview")}</Link></div>;
-  return <div className="min-w-56 text-sm">
+  if (summary.first_page_exclusion === "BOUNDARY_UNKNOWN" || summary.first_page_exclusion === "NO_CONTENT") return <div className="md:min-w-56 max-w-sm text-sm"><CheckScopeNotice summary={summary} /><Link className="mt-2 inline-flex font-semibold text-[var(--color-brand-600)]" to={`/document-checks/${submission.id}`}>{t("openReview")}</Link></div>;
+  if (summary.rules_evaluated === 0) return <div className="md:min-w-56 text-sm"><p className="font-semibold text-[var(--color-danger-500)]">{t("noRulesEvaluated")}</p><p className="mt-1 text-xs text-[var(--color-muted)]">{t("rulesChecked", { checked: 0, total: summary.rules_total })}</p><Link className="mt-2 inline-flex font-semibold text-[var(--color-brand-600)]" to={`/document-checks/${submission.id}`}>{t("openReview")}</Link></div>;
+  return <div className="md:min-w-56 text-sm">
     {resultJob.id !== submission.job.id && <p className="mb-1 text-xs text-[var(--color-muted)]">{t("latestResult")} · {t("runNumber", { number: resultJob.run_number ?? 1 })}</p>}
     <CheckScopeNotice summary={summary} />
     <p className="font-semibold">{summary.findings_count ? t("findingsCount", { count: summary.findings_count }) : t("noFindings")}</p>
@@ -63,7 +63,7 @@ export function SubmissionResult({ submission }: {
     <button type="button" className="mt-2 inline-flex items-center gap-1 font-semibold text-[var(--color-brand-600)]" aria-expanded={open} onClick={() => { setOpen((value) => !value); setOffset(0); }}>
       {open ? <ChevronUpIcon className="size-4" /> : <ChevronDownIcon className="size-4" />}{open ? t("hideFindings") : t("showFindings")}
     </button>
-    {open && <div className="mt-3 min-w-[22rem] max-w-xl space-y-3">
+    {open && <div className="mt-3 md:min-w-[22rem] max-w-xl space-y-3">
       {findings.isLoading && <LoadingState label={t("loadingFindings")} />}
       {findings.isError && <ErrorState compact error={findings.error} onRetry={() => void findings.refetch()} />}
       {findings.data?.items.map((finding) => <article key={finding.id} className="rounded-xl border border-[var(--color-border)] p-3">
