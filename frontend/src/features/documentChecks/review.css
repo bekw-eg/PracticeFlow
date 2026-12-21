@@ -198,12 +198,6 @@
   .review-header { gap: .7rem; }
   .review-file::before { width: 3rem; }
 }
-@media (max-width: 767px), (max-height: 645px) {
-  .review-file::before {
-    background: #ffed9e url("./reviewer.webp") center bottom / 95% auto no-repeat;
-    border-radius: 50%;
-  }
-}
 @media (max-width: 480px) {
   .review-controls, .review-panel, .review-footer { padding: .7rem; }
   .review-tabs button { flex: 1 1 auto; font-size: .75rem; padding-inline: .16rem; }

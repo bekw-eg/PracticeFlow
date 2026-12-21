@@ -15,7 +15,7 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { useAuth } from "../features/auth/useAuth";
-import reviewer from "../features/documentChecks/reviewer.webp";
+import { WorkspaceGoose } from "./WorkspaceGoose";
 import { BrandMark } from "../components/BrandMark";
 import { NotificationBell } from "../components/NotificationBell";
 import { OrganizationSwitcher } from "../components/OrganizationSwitcher";
@@ -117,9 +117,7 @@ export function AppShell() {
           </div>
         ))}
       </nav>
-      <div className="workspace-clouds" aria-hidden="true">
-        <img src={reviewer} width="640" height="640" alt="" />
-      </div>
+      <WorkspaceGoose />
       <div className="shrink-0 bg-white p-4">
         <div className="px-1">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -163,12 +161,12 @@ export function AppShell() {
             >
               <Bars3Icon className="size-6" aria-hidden="true" />
             </button>
+            <WorkspaceGoose compact />
             <div className="hidden min-w-0 items-center gap-2 text-sm sm:flex">
               <span className="hidden shrink-0 text-muted xl:inline">{t("common:workspace")}</span>
               <ChevronRightIcon aria-hidden="true" className="hidden size-4 text-muted xl:block" />
               <span className="truncate font-medium">{pageTitle(location.pathname)}</span>
             </div>
-            <div className="hidden text-brand-600 min-[380px]:flex sm:hidden"><BrandMark compact /></div>
           </div>
           <div className="flex items-center gap-1 sm:gap-2">
             <LanguageSwitcher /><OrganizationSwitcher /><NotificationBell />
