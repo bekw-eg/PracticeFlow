@@ -50,7 +50,11 @@ describe("teacher-only document checks", () => {
     vi.spyOn(api, "get").mockImplementation((url) => Promise.resolve(String(url).startsWith("/check-profiles") ? paged([profile]) : paged([])));
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: teacherSubmission } as never);
     page(<TeacherDocumentChecksPage />);
-    expect(await screen.findByText("Аккаунт студента и назначение группе не требуются.")).toBeInTheDocument();
+    const hint = await screen.findByText("Аккаунт студента и назначение группе не требуются.");
+    expect(hint).not.toBeVisible();
+    fireEvent.click(screen.getByText("Как подготовить файл"));
+    expect(hint).toBeVisible();
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
     const profileSelect = await screen.findByRole("combobox", { name: "Профиль проверки" });
     fireEvent.change(profileSelect, { target: { value: "version-1" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Студент или работа" }), { target: { value: "Алия" } });
@@ -84,8 +88,12 @@ describe("teacher-only document checks", () => {
       return Promise.resolve(paged([completed]));
     });
     page(<TeacherDocumentChecksPage />);
-    expect(await screen.findByText("1 замечание")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Показать замечания" }));
+    const toggle = await screen.findByRole("button", { name: "1 замечание" });
+    expect(screen.getByRole("link", { name: "report.docx" })).toHaveAttribute("href", "/document-checks/teacher-submission-1");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Недопустимый шрифт")).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(await screen.findByText("Недопустимый шрифт")).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith("/document-checks/teacher/submissions/teacher-submission-1/findings?job_id=teacher-job-1&offset=0&limit=25");
   });

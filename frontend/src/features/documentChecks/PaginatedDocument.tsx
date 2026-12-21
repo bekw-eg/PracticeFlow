@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { ArrowsRightLeftIcon, DocumentTextIcon, InformationCircleIcon, MinusIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DocumentCheckFinding, DocumentPageLayout, ParagraphType, TeacherDocumentPreview } from "../../types/api";
 import { paginateDocx, type PreviewPage } from "./paginateDocx";
@@ -13,6 +14,7 @@ type Props = {
   preview: TeacherDocumentPreview;
   findings: DocumentCheckFinding[];
   selectedId: string | null;
+  selectionKey?: number;
   onSelect: (id: string) => void;
   onPositions: (positions: Record<string, FindingPosition>) => void;
   excludeFirstPage: boolean;
@@ -31,13 +33,38 @@ const positiveIndex = (value: unknown) => {
   return Number.isInteger(number) && number > 0 ? number : null;
 };
 
-export function PaginatedDocument({ preview, findings, selectedId, onSelect, onPositions, excludeFirstPage,
+export function PaginatedDocument({ preview, findings, selectedId, selectionKey = 0, onSelect, onPositions, excludeFirstPage,
   excludedPages = EMPTY_PAGES, onLayout, paragraphTypes, selectedParagraphIndex, paragraphSelectionEnabled, onParagraphSelect }: Props) {
   const { t } = useTranslation("documentChecks");
   const root = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<PreviewPage[]>([]);
   const [building, setBuilding] = useState(true);
   const [failed, setFailed] = useState(false);
+  const viewport = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [size, setSize] = useState({ width: 0, height: 0, available: 0 });
+  const fit = size.width ? Math.min(1, size.available / size.width) : 1;
+  const scale = building ? 1 : zoom ?? fit;
+
+  // Scale the finished sheets only. Layout, tab stops and page exclusions use
+  // the original Word dimensions independently of the available screen width.
+  useLayoutEffect(() => {
+    const scroller = viewport.current;
+    const sheets = root.current;
+    if (building || !scroller || !sheets) return;
+    const measure = () => setSize({
+      width: sheets.offsetWidth,
+      height: sheets.offsetHeight,
+      available: scroller.clientWidth,
+    });
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(scroller);
+    observer.observe(sheets);
+    return () => observer.disconnect();
+  }, [building, pages]);
+
   const targets = useRef(new Map<string, HTMLElement[]>());
 
   useEffect(() => {
@@ -166,7 +193,9 @@ export function PaginatedDocument({ preview, findings, selectedId, onSelect, onP
         node.append(marker);
         continue;
       }
-      const row = Math.round((node.getBoundingClientRect().top - page.element.getBoundingClientRect().top) / 22) * 22;
+      const pageRect = page.element.getBoundingClientRect();
+      const pageScale = pageRect.width / page.element.offsetWidth || 1;
+      const row = Math.round((node.getBoundingClientRect().top - pageRect.top) / pageScale / 22) * 22;
       const rows = markerRows.get(page) ?? new Map();
       const entry: { nodes: HTMLElement[]; items: DocumentCheckFinding[] } = rows.get(row) ?? { nodes: [], items: [] };
       entry.nodes.push(node);
@@ -179,7 +208,7 @@ export function PaginatedDocument({ preview, findings, selectedId, onSelect, onP
       button.type = "button";
       button.className = "pf-docx-error-badge";
       button.style.top = `${Math.max(2, Math.min(page.element.clientHeight - 28, row))}px`;
-      button.textContent = `! ${entry.items[0].sequence}${entry.items.length > 1 ? ` +${entry.items.length - 1}` : ""}`;
+      button.textContent = `${entry.items[0].sequence}${entry.items.length > 1 ? ` +${entry.items.length - 1}` : ""}`;
       connect(button, entry.items);
       page.annotations.append(button);
     }
@@ -193,8 +222,21 @@ export function PaginatedDocument({ preview, findings, selectedId, onSelect, onP
     root.current?.querySelectorAll(".pf-docx-selected").forEach((node) => node.classList.remove("pf-docx-selected"));
     const matches = selectedId ? targets.current.get(selectedId) ?? [] : [];
     for (const node of matches) node.classList.add("pf-docx-selected");
-    matches[0]?.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
-  }, [selectedId, pages, findings, building, excludeFirstPage]);
+    root.current?.querySelectorAll<HTMLElement>(".pf-docx-error-badge").forEach(badge => {
+      const selected = !!selectedId && badge.dataset.findingIds?.split(" ").includes(selectedId);
+      badge.setAttribute("aria-pressed", String(!!selected));
+    });
+    const scroller = viewport.current;
+    const target = matches[0];
+    if (!scroller || !target) return;
+    const bounds = scroller.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
+    scroller.scrollTo({
+      top: scroller.scrollTop + rect.top - bounds.top - Math.min(120, bounds.height * .2),
+      left: scroller.scrollLeft + rect.left - bounds.left - Math.max(12, (bounds.width - rect.width) / 2),
+      behavior: selectionKey ? "auto" : "instant",
+    });
+  }, [selectedId, selectionKey, pages, findings, building, excludeFirstPage, excludedPages, scale]);
 
   useEffect(() => {
     if (building || !root.current) return;
@@ -241,13 +283,40 @@ export function PaginatedDocument({ preview, findings, selectedId, onSelect, onP
     };
   }, [pages, building, findings, paragraphTypes, selectedParagraphIndex, paragraphSelectionEnabled, onParagraphSelect, t]);
 
+  const percent = Math.round(scale * 100);
   return <>
+    <div className="document-toolbar">
+      <h2><DocumentTextIcon aria-hidden="true" />{t("documentPreview")}</h2>
+      <details onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+      }} onKeyDown={event => {
+        if (event.key === "Escape") event.currentTarget.open = false;
+      }}>
+        <summary aria-label={t("previewGuide")} title={t("previewGuide")}><InformationCircleIcon aria-hidden="true" /></summary>
+        <div>{t("previewHint")} {t("previewPaginationHint")}</div>
+      </details>
+      {!building && !failed && <div className="document-zoom">
+        <button type="button" aria-label={t("zoomOut")} title={t("zoomOut")} disabled={percent <= 25}
+          onClick={() => setZoom(Math.max(25, percent - 10) / 100)}><MinusIcon /></button>
+        <button type="button" className="zoom-reset" title="100%" aria-label="100%" onClick={() => setZoom(1)}>{percent}%</button>
+        <button type="button" aria-label={t("zoomIn")} title={t("zoomIn")} disabled={percent >= 160}
+          onClick={() => setZoom(Math.min(160, percent + 10) / 100)}><PlusIcon /></button>
+        <button type="button" aria-label={t("fitWidth")} title={t("fitWidth")} aria-pressed={zoom === null}
+          onClick={() => setZoom(null)}><ArrowsRightLeftIcon /></button>
+      </div>}
+    </div>
+    <div ref={viewport} className="pf-docx-scroll" aria-busy={building}>
+      <div className="document-canvas" style={building ? undefined : {
+        width: Math.floor(size.width * scale), height: Math.ceil(size.height * scale),
+      }}>
+        <div ref={root} className="pf-docx-pages" style={{
+          visibility: building || failed ? "hidden" : "visible",
+          transform: building ? undefined : `scale(${scale})`,
+        }} />
+      </div>
+    </div>
     <div className="pf-docx-pagination-note" role="status">
       {building ? t("paginatingPreview") : failed ? t("paginationFailed") : t("previewPageCount", { count: pages.length })}
-      <span>{t("previewPaginationHint")}</span>
-    </div>
-    <div className="pf-docx-scroll" aria-busy={building}>
-      <div ref={root} className="pf-docx-pages" style={{ visibility: building || failed ? "hidden" : "visible" }} />
     </div>
   </>;
 }

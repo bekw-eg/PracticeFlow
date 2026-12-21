@@ -70,10 +70,35 @@
 .workspace .empty-state h2 { font-size: 1.15rem; letter-spacing: -.025em; }
 
 .upload-guide { align-content: center; }
-.guide-illustration { width: min(65%, 148px); margin: 0 auto 1rem; }
+.guide-illustration { width: 7.25rem; margin: 0 auto .4rem; }
+.upload-guide details[open] summary svg { transform: rotate(180deg); }
+.check-history { container-type: inline-size; }
+.check-entry {
+  display: grid;
+  grid-template-areas: "file status count download";
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 16%) minmax(10rem, 24%) auto;
+  gap: .75rem 1rem;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.check-file { grid-area: file; }
+.check-status { grid-area: status; }
+.check-count { grid-area: count; }
+.check-download { grid-area: download; }
+.check-details { grid-column: 1 / -1; }
+@container (max-width: 42rem) {
+  .check-entry {
+    grid-template-areas: "file file download" "status count count";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: .5rem;
+    padding: 1rem;
+  }
+  .check-file > svg { display: none; }
+  .check-status { max-width: 35cqi; }
+  .check-count { justify-self: end; }
+}
 .upload-guide p { color: var(--color-ink-soft); }
 .upload-picker {
-  margin-top: .45rem;
   position: relative;
   display: flex;
   gap: .75rem;
@@ -147,6 +172,8 @@
   .workspace-link[aria-current="page"] svg, .upload-picker[data-selected="true"] svg {
     animation: unstack .25s var(--takeoff);
   }
+  .upload-guide details[open] > div, .check-details { animation: panel-in .2s var(--takeoff); }
+  .upload-guide summary svg { transition: transform .2s var(--takeoff); }
   .workspace-bar [role="dialog"], .workspace section[role="dialog"] {
     animation: panel-in .2s var(--takeoff);
   }
