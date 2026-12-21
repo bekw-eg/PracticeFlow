@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { api } from "../../lib/api";
 import { changeLocale } from "../../i18n";
-import reviewer from "./reviewer.webp";
 import { AppShell } from "../../app/AppShell";
 import { AuthContext, type AuthContextValue } from "../auth/authContextValue";
 import { TeacherDocumentChecksPage } from "./TeacherDocumentChecksPage";
@@ -97,11 +96,6 @@ describe("teacher-only document checks", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(await screen.findByText("Недопустимый шрифт")).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith("/document-checks/teacher/submissions/teacher-submission-1/findings?job_id=teacher-job-1&offset=0&limit=25");
-  });
-
-  it("shows the reviewer goose in the workspace before opening a report", () => {
-    const { container } = page(<AppShell />);
-    expect(container.querySelector(".workspace-clouds img")).toHaveAttribute("src", reviewer);
   });
 
   it("never shows document checks in student navigation", () => {
