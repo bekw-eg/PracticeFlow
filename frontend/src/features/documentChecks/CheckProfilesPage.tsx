@@ -25,7 +25,7 @@ export function CheckProfilesPage() {
   };
 
   return <div>
-    <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <header className="workspace-intro intro-gold mb-6 flex flex-wrap items-center justify-between gap-4">
       <div><h1 className="page-title">{t("profiles")}</h1><p className="page-description">{t("profilesDescription")}</p></div>
       <button className="btn btn-primary" onClick={() => setCreating(true)}><PlusIcon className="size-4" />{t("newProfile")}</button>
     </header>

@@ -52,7 +52,7 @@ function TeacherDocumentChecks() {
         <div className="section-heading flex flex-wrap items-center justify-between gap-3">
           <div><h2 id="history-heading" className="text-lg font-semibold tracking-tight">{t("checkHistory")}</h2><p className="mt-0.5 text-sm text-[var(--color-muted)]">{t("checkHistoryDescription")}</p></div>
           <div className="flex max-w-full flex-wrap items-center gap-2">
-            <div className="flex rounded-xl bg-surface p-1">
+            <div className="flex max-w-full rounded-full bg-surface p-1">
               <button type="button" className="history-filter" aria-pressed={!archived} onClick={() => changeArchive(false)}>
                 {t("checkHistory")}
               </button>
@@ -61,7 +61,7 @@ function TeacherDocumentChecks() {
               </button>
             </div>
             <button type="button" className="icon-button" aria-label={t("refreshHistory")} title={t("refreshHistory")} onClick={() => void submissions.refetch()}>
-              <ArrowPathIcon className="size-5" aria-hidden="true" />
+              <ArrowPathIcon className={submissions.isFetching ? "size-5 motion-safe:animate-spin" : "size-5"} aria-hidden="true" />
             </button>
           </div>
         </div>

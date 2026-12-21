@@ -56,7 +56,10 @@ describe("teacher-only document checks", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Студент или работа" }), { target: { value: "Алия" } });
     const input = screen.getByLabelText("Документ Word (.docx)");
     fireEvent.change(input, { target: { files: [new File(["original teacher bytes"], "report.docx")] } });
+    expect(screen.getByText("report.docx")).toBeVisible();
+    expect(screen.getByText("Заменить файл")).toBeVisible();
     fireEvent.submit(input.closest("form")!);
+    await screen.findByText("Выбрать файл");
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     expect(post.mock.calls[0][0]).toBe("/document-checks/teacher/submissions");
     expect((post.mock.calls[0][1] as FormData).get("profile_version_id")).toBe("version-1");

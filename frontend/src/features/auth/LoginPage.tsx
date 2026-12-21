@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./useAuth";
-import { ArrowRightIcon, BuildingLibraryIcon, CheckIcon, AcademicCapIcon, KeyIcon, LockClosedIcon, UserIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowRightIcon, BuildingLibraryIcon, EyeIcon, EyeSlashIcon, KeyIcon, LockClosedIcon, UserIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { getApiErrorPresentation } from "../../lib/apiError";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "../../components/LanguageSwitcher";
 import { api } from "../../lib/api";
+import graduate from "../landing/graduate.webp";
 import { BrandMark } from "../../components/BrandMark";
 
 export function LoginPage() {
@@ -13,6 +14,7 @@ export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [password, setPassword] = useState("");
   const [organizationSlug, setOrganizationSlug] = useState("demo-university");
   const [error, setError] = useState<unknown>(null);
@@ -39,32 +41,22 @@ export function LoginPage() {
   };
 
   return (
-    <main className="grid min-h-dvh grid-rows-[auto_1fr] bg-white lg:grid-rows-1 lg:grid-cols-[46%_1fr]">
-      <section className="login-cover relative flex flex-col justify-between gap-10 overflow-hidden px-3 py-5 text-white min-[380px]:px-5 sm:px-10 lg:p-[5vw]" aria-label={t("common:appName")}>
-        <Link to="/" className="relative w-fit rounded-lg"><BrandMark inverse /></Link>
-        <div className="login-paper" aria-hidden="true">
-          <div className="login-sheet">
-            <AcademicCapIcon className="w-1/4 text-brand-600" />
-            <div className="login-lines" />
-            <span className="absolute -right-[15%] bottom-[5%] grid aspect-square w-[43%] place-items-center rounded-full border-4 border-navy bg-teal-200 text-teal-950">
-              <CheckIcon className="size-3/5" strokeWidth={2.5} />
-            </span>
+    <main className="auth-sky login">
+      <header>
+        <Link to="/"><BrandMark /></Link>
+        <LanguageSwitcher />
+      </header>
+      <div className="login-layout">
+        <div className="login-welcome">
+          <p>{t("auth:welcome")}!</p>
+          <div aria-hidden="true">
+            <i /><i /><i />
+            <img src={graduate} alt="" width="1312" height="1199" fetchPriority="high" />
           </div>
         </div>
-        <div className="relative hidden max-w-xl lg:block">
-          <p className="text-balance text-[clamp(2rem,3vw,3.5rem)] font-semibold leading-[1.12] tracking-[-0.04em]">{t("auth:platformDescription")}</p>
-          <p className="mt-5 text-base text-slate-300">{t("common:brandPrinciple")}</p>
-        </div>
-      </section>
-      <section className="flex items-center justify-center px-6 py-10 sm:px-10 lg:py-20">
-        <LanguageSwitcher className="absolute right-3 top-5 min-[380px]:right-5 sm:right-10 lg:top-8" />
-        <div className="w-full max-w-[420px]">
+        <section className="login-card">
           <form onSubmit={handleSubmit}>
-            <div className="mb-8">
-              <p className="page-kicker">{t("auth:welcome")}</p>
-              <h1 className="mt-2 text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{t("auth:signInHeading")}</h1>
-              <p className="page-description lg:hidden">{t("auth:platformDescription")}</p>
-            </div>
+            <h1>{t("auth:signInHeading")}</h1>
             <div className="space-y-4">
               <Field label={t("auth:organization")} icon={BuildingLibraryIcon}>
                 <input
@@ -91,18 +83,30 @@ export function LoginPage() {
                   required
                 />
               </Field>
-              <Field label={t("auth:password")} icon={LockClosedIcon}>
-                <input
-                  type="password"
-                  name="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="input min-h-12"
-                  placeholder="••••••••"
-                  required
-                />
-              </Field>
+              <div>
+                <label htmlFor="login-password" className="form-label flex items-center gap-1.5">
+                  <LockClosedIcon aria-hidden="true" className="size-4" />{t("auth:password")}
+                </label>
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="input min-h-12 pr-12"
+                    placeholder="••••••••"
+                    required
+                  />
+                  <button type="button" className="icon-button absolute right-1 top-1/2 -translate-y-1/2"
+                    aria-controls="login-password"
+                    aria-label={t(showPassword ? "auth:hidePassword" : "auth:showPassword")}
+                    onClick={() => setShowPassword(!showPassword)}>
+                    {showPassword ? <EyeSlashIcon className="size-5" /> : <EyeIcon className="size-5" />}
+                  </button>
+                </div>
+              </div>
             </div>
 
             {error !== null && <LoginError error={error} />}
@@ -118,8 +122,8 @@ export function LoginPage() {
               {t("auth:cantSignIn")} <span className="font-semibold text-brand-600 underline underline-offset-4">{t("auth:recoverAccess")}</span>
             </button>
           </form>
-        </div>
-      </section>
+        </section>
+      </div>
       {accessDialogOpen && <AccessRequestDialog initialEmail={email} initialOrganizationSlug={organizationSlug} onClose={() => setAccessDialogOpen(false)} />}
     </main>
   );
@@ -171,7 +175,7 @@ function LoginError({ error }: { error: unknown }) {
 function Field({ label, icon: Icon, children }: { label: string; icon: typeof BuildingLibraryIcon; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="form-label flex items-center gap-1.5"><Icon className="size-4 text-[var(--color-muted)]" />{label}</span>{children}
+      <span className="form-label flex items-center gap-1.5"><Icon aria-hidden="true" className="size-4" />{label}</span>{children}
     </label>
   );
 }
