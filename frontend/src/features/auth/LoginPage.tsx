@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./useAuth";
 import { ArrowRightIcon, BuildingLibraryIcon, CheckIcon, AcademicCapIcon, KeyIcon, LockClosedIcon, UserIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { getApiErrorPresentation } from "../../lib/apiError";
@@ -41,7 +41,7 @@ export function LoginPage() {
   return (
     <main className="grid min-h-dvh grid-rows-[auto_1fr] bg-white lg:grid-rows-1 lg:grid-cols-[46%_1fr]">
       <section className="login-cover relative flex flex-col justify-between gap-10 overflow-hidden px-3 py-5 text-white min-[380px]:px-5 sm:px-10 lg:p-[5vw]" aria-label={t("common:appName")}>
-        <BrandMark inverse />
+        <Link to="/" className="relative w-fit rounded-lg"><BrandMark inverse /></Link>
         <div className="login-paper" aria-hidden="true">
           <div className="login-sheet">
             <AcademicCapIcon className="w-1/4 text-brand-600" />

@@ -4,6 +4,7 @@ import { ArrowRightStartOnRectangleIcon } from "@heroicons/react/24/outline";
 import { AppShell } from "./app/AppShell";
 import { ProtectedRoute } from "./app/ProtectedRoute";
 import { useAuth } from "./features/auth/useAuth";
+import { LandingPage } from "./features/landing/LandingPage";
 import { LoginPage } from "./features/auth/LoginPage";
 import { CompleteAccessPage } from "./features/auth/CompleteAccessPage";
 import { MfaPage } from "./features/auth/MfaPage";
@@ -42,9 +43,11 @@ function StudentWorkspaceUnavailablePage() {
   );
 }
 
-function RoleLandingRedirect() {
-  const { user } = useAuth();
-  if (!user) return <Navigate to="/login" replace />;
+function HomePage() {
+  const { user, isLoading } = useAuth();
+  const { t } = useTranslation("common");
+  if (isLoading) return <div className="grid min-h-dvh place-items-center" role="status">{t("loading")}</div>;
+  if (!user) return <LandingPage />;
   if (user.role === "TEACHER") {
     const documentCheckEnabled = user.features?.document_check_enabled ?? true;
     return <Navigate to={documentCheckEnabled ? "/document-checks" : "/groups"} replace />;
@@ -57,6 +60,7 @@ export function App() {
   return (
     <>
     <Routes>
+      <Route path="/" element={<HomePage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/access" element={<CompleteAccessPage />} />
       <Route path="/mfa" element={<MfaPage />} />
@@ -67,7 +71,6 @@ export function App() {
           </ProtectedRoute>
         }
       >
-        <Route path="/" element={<RoleLandingRedirect />} />
         <Route path="/disciplines" element={<ProtectedRoute allowedRoles={["TEACHER"]}><DisciplinesPage /></ProtectedRoute>} />
         <Route path="/disciplines/:disciplineId" element={<ProtectedRoute allowedRoles={["TEACHER"]}><DisciplinePage /></ProtectedRoute>} />
         <Route path="/disciplines/:disciplineId/topics/:topicId" element={<ProtectedRoute allowedRoles={["TEACHER"]}><TopicPage /></ProtectedRoute>} />
@@ -129,7 +132,7 @@ export function App() {
             </ProtectedRoute>
           }
         />
-        <Route path="*" element={<RoleLandingRedirect />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
     <ToastViewport />
