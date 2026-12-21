@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline";
-import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingState } from "../../components/ui/StateViews";
 import { PaginationControls } from "../../components/ui/PaginationControls";
@@ -49,21 +48,37 @@ export function SubmissionResult({ submission }: {
     return t("findingDocument");
   };
 
-  if (resultJob.status !== "COMPLETED" || !summary) return <Link className="font-semibold text-[var(--color-brand-600)]" to={`/document-checks/${submission.id}`}>{t("openReview")}</Link>;
-  if (summary.first_page_exclusion === "BOUNDARY_UNKNOWN" || summary.first_page_exclusion === "NO_CONTENT") return <div className="md:min-w-56 max-w-sm text-sm"><CheckScopeNotice summary={summary} /><Link className="mt-2 inline-flex font-semibold text-[var(--color-brand-600)]" to={`/document-checks/${submission.id}`}>{t("openReview")}</Link></div>;
-  if (summary.rules_evaluated === 0) return <div className="md:min-w-56 text-sm"><p className="font-semibold text-[var(--color-danger-500)]">{t("noRulesEvaluated")}</p><p className="mt-1 text-xs text-[var(--color-muted)]">{t("rulesChecked", { checked: 0, total: summary.rules_total })}</p><Link className="mt-2 inline-flex font-semibold text-[var(--color-brand-600)]" to={`/document-checks/${submission.id}`}>{t("openReview")}</Link></div>;
-  return <div className="md:min-w-56 text-sm">
-    {resultJob.id !== submission.job.id && <p className="mb-1 text-xs text-[var(--color-muted)]">{t("latestResult")} · {t("runNumber", { number: resultJob.run_number ?? 1 })}</p>}
-    <CheckScopeNotice summary={summary} />
-    <p className="font-semibold">{summary.findings_count ? t("findingsCount", { count: summary.findings_count }) : t("noFindings")}</p>
-    <p className="mt-1 text-xs text-[var(--color-muted)]">{t("rulesChecked", { checked: summary.rules_evaluated, total: summary.rules_total })}</p>
-    {summary.rules_skipped > 0 && <p className="mt-1 text-xs font-semibold text-amber-800">{t("rulesSkipped", { count: summary.rules_skipped })}</p>}
-    {summary.findings_truncated && <p className="mt-1 text-xs font-semibold text-amber-800">{t("findingsTruncated")}</p>}
-    <Link className="mt-2 mr-3 inline-flex font-semibold text-[var(--color-brand-600)]" to={`/document-checks/${submission.id}`}>{t("openReview")}</Link>
-    <button type="button" className="mt-2 inline-flex items-center gap-1 font-semibold text-[var(--color-brand-600)]" aria-expanded={open} onClick={() => { setOpen((value) => !value); setOffset(0); }}>
-      {open ? <ChevronUpIcon className="size-4" /> : <ChevronDownIcon className="size-4" />}{open ? t("hideFindings") : t("showFindings")}
-    </button>
-    {open && <div className="mt-3 md:min-w-[22rem] max-w-xl space-y-3">
+  if (resultJob.status !== "COMPLETED" || !summary) return null;
+  if (summary.first_page_exclusion === "BOUNDARY_UNKNOWN" || summary.first_page_exclusion === "NO_CONTENT") {
+    return <div className="check-count"><CheckScopeNotice summary={summary} /></div>;
+  }
+  if (summary.rules_evaluated === 0) return (
+    <div className="check-count">
+      <p className="font-semibold text-[var(--color-danger-500)]">{t("noRulesEvaluated")}</p>
+      <p className="mt-1 text-xs text-muted">{t("rulesChecked", { checked: 0, total: summary.rules_total })}</p>
+    </div>
+  );
+  const count = summary.findings_count ? t("findingsCount", { count: summary.findings_count }) : t("noFindings");
+  return <>
+    <div className="check-count">
+      {resultJob.id !== submission.job.id && <p className="mb-1 text-xs text-muted">{t("latestResult")} · {t("runNumber", { number: resultJob.run_number ?? 1 })}</p>}
+      <button
+        type="button" className="inline-flex min-h-10 items-center gap-1 text-left font-semibold text-brand-600"
+        title={open ? t("hideFindings") : t("showFindings")} aria-expanded={open}
+        onClick={() => { setOpen(value => !value); setOffset(0); }}
+      >
+        {count}
+        {open ? <ChevronUpIcon className="size-4 shrink-0" aria-hidden="true" /> : <ChevronDownIcon className="size-4 shrink-0" aria-hidden="true" />}
+      </button>
+      {summary.first_page_exclusion !== "APPLIED" && <CheckScopeNotice summary={summary} />}
+      {summary.rules_skipped > 0 && <p className="text-xs font-semibold text-amber-800">{t("rulesSkipped", { count: summary.rules_skipped })}</p>}
+      {summary.findings_truncated && <p className="text-xs font-semibold text-amber-800">{t("findingsTruncated")}</p>}
+    </div>
+    {open && <div className="check-details space-y-3">
+      <div className="text-xs text-muted">
+        {t("rulesChecked", { checked: summary.rules_evaluated, total: summary.rules_total })}
+        {summary.first_page_exclusion === "APPLIED" && <CheckScopeNotice summary={summary} />}
+      </div>
       {findings.isLoading && <LoadingState label={t("loadingFindings")} />}
       {findings.isError && <ErrorState compact error={findings.error} onRetry={() => void findings.refetch()} />}
       {findings.data?.items.map((finding) => <article key={finding.id} className="rounded-xl border border-[var(--color-border)] p-3">
@@ -74,7 +89,7 @@ export function SubmissionResult({ submission }: {
         <p className="mt-1 text-xs text-[var(--color-muted)]">{findingLocation(finding.location)}</p>
         <dl className="mt-2 grid grid-cols-2 gap-2 text-xs"><div><dt className="font-semibold">{t("expected")}</dt><dd>{formatMetric(finding.expected)}</dd></div><div><dt className="font-semibold">{t("actual")}</dt><dd>{formatMetric(finding.actual)}{finding.actual.inherited === true && <span className="mt-0.5 block font-normal text-[var(--color-muted)]">{t("inheritedFromStyle")}</span>}</dd></div></dl>
       </article>)}
-      {findings.data && <PaginationControls pagination={findings.data} onPageChange={setOffset} isFetching={findings.isFetching} label={t("checkFindings")} />}
+      {findings.data && (findings.data.hasMore || offset > 0) && <PaginationControls pagination={findings.data} onPageChange={setOffset} isFetching={findings.isFetching} label={t("checkFindings")} />}
     </div>}
-  </div>;
+  </>;
 }
