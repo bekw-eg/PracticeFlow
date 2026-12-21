@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useMatch } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRightStartOnRectangleIcon,
@@ -16,6 +16,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { useAuth } from "../features/auth/useAuth";
 import lecturer from "../features/landing/lecturer.webp";
+import reviewer from "../features/documentChecks/reviewer.webp";
 import { BrandMark } from "../components/BrandMark";
 import { NotificationBell } from "../components/NotificationBell";
 import { OrganizationSwitcher } from "../components/OrganizationSwitcher";
@@ -29,6 +30,7 @@ export function AppShell() {
   const { user, logout } = useAuth();
   const { t } = useTranslation(["common", "groups", "admin", "audit", "auth", "documentChecks", "disciplines"]);
   const location = useLocation();
+  const reviewing = useMatch("/document-checks/:submissionId");
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const menuToggle = useRef<HTMLButtonElement>(null);
@@ -118,7 +120,7 @@ export function AppShell() {
         ))}
       </nav>
       <div className="workspace-clouds" aria-hidden="true">
-        <img src={lecturer} width="1254" height="1254" alt="" />
+        <img key={reviewing ? "review" : "workspace"} src={reviewing ? reviewer : lecturer} width="640" height="640" alt="" />
       </div>
       <div className="shrink-0 bg-white p-4">
         <div className="px-1">

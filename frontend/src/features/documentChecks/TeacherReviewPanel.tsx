@@ -30,8 +30,11 @@ export function TeacherReviewPanel({ submission, viewedJob, ready, onShowReviewe
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [draft]);
-  return <section className="section-panel mb-5 p-5" aria-labelledby="teacher-review-heading">
-    <h2 id="teacher-review-heading" className="font-bold">{t("reviewGroups.teacherReview")}</h2>
+  return <section id="teacher-review" tabIndex={-1} className="section-panel p-5" aria-labelledby="teacher-review-heading">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 id="teacher-review-heading" className="text-lg font-bold">{t("reviewGroups.teacherReview")}</h2>
+      <a href="#review-document" className="text-sm font-semibold text-brand-600 hover:underline">{t("returnToReport")} ↑</a>
+    </div>
     {completed ? <p role="status" className="mt-2 text-sm">{t("reviewGroups.completedAt", { date: formatDateTime(saved!.completed_at!) })}</p>
       : <p className="mt-2 text-sm text-[var(--color-muted)]">{t("reviewGroups.reviewHint")} {t("reviewGroups.finalReviewHint")}</p>}
     <label className="mt-3 block text-sm font-semibold">{t("reviewGroups.teacherRemarks")}
