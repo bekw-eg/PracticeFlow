@@ -1,7 +1,5 @@
 .flight {
   --blue: #203ee8;
-  --sun: #ffdc52;
-  --takeoff: cubic-bezier(.23, 1, .32, 1);
   color: #101f48;
   background: white;
   font-size: 1rem;

@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { DocumentArrowUpIcon } from "@heroicons/react/24/outline";
+import { useRef, useState } from "react";
+import { DocumentArrowUpIcon, DocumentCheckIcon } from "@heroicons/react/24/outline";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingState } from "../../components/ui/StateViews";
@@ -8,6 +8,7 @@ import { useUploadTeacherDocumentSubmission } from "./submissionApi";
 
 export function TeacherDocumentUpload({ groupId }: { groupId?: string }) {
   const { t } = useTranslation(["documentChecks", "common"]);
+  const [filename, setFilename] = useState("");
   const profiles = usePublishedProfileOptions();
   const upload = useUploadTeacherDocumentSubmission();
   const uploadKey = useRef<string | null>(null);
@@ -19,13 +20,13 @@ export function TeacherDocumentUpload({ groupId }: { groupId?: string }) {
   );
 
   return (
-      <section className="section-panel mb-7 overflow-hidden" aria-labelledby="upload-heading">
-        <div className="grid xl:grid-cols-[minmax(248px,27%)_minmax(0,1fr)]">
-          <div className="border-b border-border bg-brand-50 p-5 sm:p-6 xl:border-b-0 xl:border-r">
-            <span className="mb-4 hidden size-12 items-center justify-center rounded-2xl bg-white text-brand-600 shadow-sm xl:flex"><DocumentArrowUpIcon className="size-7" aria-hidden="true" /></span>
+      <section className="workspace-upload section-panel mb-7 overflow-hidden" aria-labelledby="upload-heading">
+        <div className="grid xl:grid-cols-[minmax(255px,30%)_minmax(0,1fr)]">
+          <div className="upload-guide p-5 sm:p-6">
+            <div className="guide-illustration" aria-hidden="true" />
             <h2 id="upload-heading" className="text-lg font-semibold tracking-tight">{t("uploadForCheck")}</h2>
             <p className="mt-1 text-sm leading-6 text-[var(--color-muted)]">{t(groupId ? "reviewGroups.groupUploadHint" : "teacherUploadHint")}</p>
-            <p className="mt-3 text-sm leading-relaxed text-ink-soft xl:mt-6 xl:border-t xl:border-brand-100 xl:pt-5">{t("firstPagePolicy")}</p>
+            <p className="mt-3 text-sm leading-relaxed text-ink-soft xl:mt-4 xl:border-t xl:border-amber-500/20 xl:pt-4">{t("firstPagePolicy")}</p>
           </div>
           <div className="min-w-0 p-4 sm:p-6">
             {upload.isError && <div className="mb-4"><ErrorState compact error={upload.error} /></div>}
@@ -50,7 +51,7 @@ export function TeacherDocumentUpload({ groupId }: { groupId?: string }) {
                 studentLabel,
                 plagiarismSourceDisclosureAllowed: disclosure,
                 idempotencyKey: uploadKey.current,
-              }, { onSuccess: () => { form.reset(); uploadKey.current = null; } });
+              }, { onSuccess: () => { form.reset(); setFilename(""); uploadKey.current = null; } });
             }}><fieldset disabled={upload.isPending} className="grid min-w-0 gap-5 lg:grid-cols-2">
               <label className="min-w-0 text-sm font-medium text-ink-soft">{t("chooseProfile")}<select name="profile_version_id" className="input mt-1.5 w-full" required><option value="">{t("choosePublishedVersion")}</option>{publishedVersions.map((version) => <option key={version.id} value={version.id}>{version.label}</option>)}</select></label>
               <label className="min-w-0 text-sm font-medium text-ink-soft">{t(groupId ? "reviewGroups.student" : "studentLabel")}<input name="student_label" required={!!groupId} className="input mt-1.5 w-full" maxLength={255} placeholder={t(groupId ? "reviewGroups.studentPlaceholder" : "studentLabelPlaceholder")} /></label>
@@ -58,7 +59,22 @@ export function TeacherDocumentUpload({ groupId }: { groupId?: string }) {
                 <label className="text-sm font-semibold">{t("reviewGroups.workTitle")}<input name="work_title" required maxLength={255} className="input mt-1.5 w-full" /></label>
                 <label className="text-sm font-semibold">{t("reviewGroups.workType")}<select name="work_type" required className="input mt-1.5 w-full"><option value="COURSEWORK">{t("reviewGroups.coursework")}</option><option value="REPORT">{t("reviewGroups.report")}</option></select></label>
               </>}
-              <label className="min-w-0 text-sm font-medium text-ink-soft lg:col-span-2">{t("chooseDocx")}<span className="mt-2 block rounded-xl border border-dashed border-brand-500/60 bg-surface p-3 transition-colors hover:bg-brand-50 sm:p-5"><input name="file" className="block w-full cursor-pointer text-sm font-normal text-muted file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-brand-100 file:bg-white file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-600" required type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" /></span></label>
+              <div className="min-w-0 lg:col-span-2">
+                <p className="text-sm font-medium text-ink-soft">{t("chooseDocx")}</p>
+                <div className="upload-picker" data-selected={!!filename}>
+                  <input
+                    name="file"
+                    type="file"
+                    aria-label={t("chooseDocx")}
+                    accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    required
+                    onChange={event => setFilename(event.currentTarget.files?.[0]?.name ?? "")}
+                  />
+                  {filename ? <DocumentCheckIcon key={filename} aria-hidden="true" /> : <DocumentArrowUpIcon aria-hidden="true" />}
+                  <span className="min-w-0 truncate" aria-live="polite">{filename}</span>
+                  <span>{t(filename ? "replaceDocument" : "pickDocument")}</span>
+                </div>
+              </div>
               <label className="flex items-start gap-2.5 text-sm text-[var(--color-ink-soft)] lg:col-span-2"><input name="plagiarism_source_disclosure_allowed" className="mt-1 size-4 shrink-0" type="checkbox" /><span><strong className="font-semibold text-[var(--color-ink)]">{t("shareSimilaritySource")}</strong><span className="mt-1 block text-[13px] leading-5 text-muted">{t("shareSimilaritySourceHint")}</span></span></label>
               <div className="flex flex-col gap-3 border-t border-[var(--color-border)] pt-4 sm:flex-row sm:items-center sm:justify-between lg:col-span-2"><p className="text-xs text-[var(--color-muted)]">{t("docxOnlyHint")}</p><button type="submit" className="btn btn-primary min-h-11 sm:min-w-40 sm:shrink-0" disabled={upload.isPending || !publishedVersions.length}>{upload.isPending ? t("uploading") : t("startCheck")}</button></div>
             </fieldset></form>

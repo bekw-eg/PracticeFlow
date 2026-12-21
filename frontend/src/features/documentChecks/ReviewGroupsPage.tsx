@@ -40,7 +40,7 @@ function ReviewGroups() {
   const [params, setParams] = useSearchParams();
   const groups = useReviewGroups(offsetOf(params));
   return <div>
-    <header className="mb-6"><h1 className="page-title">{t("reviewGroups.title")}</h1><p className="page-description">{t("reviewGroups.descriptionHint")}</p></header>
+    <header className="workspace-intro intro-mint mb-6"><h1 className="page-title">{t("reviewGroups.title")}</h1><p className="page-description">{t("reviewGroups.descriptionHint")}</p></header>
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(340px,2fr)_minmax(0,3fr)]">
       <GroupForm onSaved={group => navigate(`/review-groups/${group.id}`)} />
       <div className="min-w-0">

@@ -92,7 +92,7 @@ export function DisciplinesPage() {
   const archived = params.get("archived") === "true";
   const disciplines = useDisciplines(offsetOf(params), archived);
   return <div>
-    <header className="mb-6"><h1 className="page-title">{t("title")}</h1><p className="page-description">{t("introduction")}</p></header>
+    <header className="workspace-intro intro-blue mb-6"><h1 className="page-title">{t("title")}</h1><p className="page-description">{t("introduction")}</p></header>
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(340px,2fr)_minmax(0,3fr)]">
       <DisciplineForm onSaved={row => navigate(`/disciplines/${row.id}`)} />
       <div className="min-w-0">

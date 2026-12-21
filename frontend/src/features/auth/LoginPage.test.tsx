@@ -23,6 +23,18 @@ function submitRecoveryRequest(dialog: HTMLElement, email: string) {
 
 afterEach(() => vi.restoreAllMocks());
 
+it("lets the user reveal and mask the same password without submitting", () => {
+  renderPage();
+  const input = screen.getByLabelText("Пароль");
+  fireEvent.change(input, { target: { value: "sample" } });
+  expect(input).toHaveAttribute("type", "password");
+  fireEvent.click(screen.getByRole("button", { name: "Показать символы" }));
+  expect(input).toHaveAttribute("type", "text");
+  fireEvent.click(screen.getByRole("button", { name: "Скрыть символы" }));
+  expect(input).toHaveAttribute("type", "password");
+  expect(input).toHaveValue("sample");
+});
+
 describe("LoginPage access recovery", () => {
   it("submits a password-reset request and shows a generic confirmation", async () => {
     const post = vi.spyOn(api, "post").mockResolvedValue({} as never);

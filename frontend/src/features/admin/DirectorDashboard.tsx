@@ -56,7 +56,7 @@ export function DirectorDashboardPage() {
   const hasOperationalData = data.groups.length > 0 || data.teacher_loads.length > 0 || data.students_count > 0;
   return (
     <div>
-      <header className="mb-6 border-b border-[var(--color-border)] border-l-4 border-l-[var(--color-brand-600)] bg-white px-5 py-5 sm:px-6">
+      <header className="workspace-intro intro-blue mb-6">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--color-brand-600)]">
           {t("directorDashboardKicker")}
         </p>

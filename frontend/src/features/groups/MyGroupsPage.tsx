@@ -22,7 +22,7 @@ export function MyGroupsPage() {
 
   return (
     <div>
-      <header className="mb-6">
+      <header className="workspace-intro intro-mint mb-6">
         <h1 className="page-title">{t("myGroups")}</h1><p className="page-description">{t("teacherWorkspaceDescription")}</p>
       </header>
 
@@ -38,14 +38,14 @@ export function MyGroupsPage() {
           <Link
             key={group.id}
             to={`/groups/${group.id}`}
-            className="group grid gap-4 bg-white p-5 transition-colors hover:bg-brand-50 focus-visible:-outline-offset-4 lg:grid-cols-[minmax(180px,1fr)_minmax(140px,0.55fr)_auto] lg:items-center"
+            className="workspace-group group grid gap-4 bg-white p-5 transition-colors hover:bg-brand-50 focus-visible:-outline-offset-4 lg:grid-cols-[minmax(180px,1fr)_minmax(140px,0.55fr)_auto] lg:items-center"
           >
             <div className="flex min-w-0 items-center gap-4">
               <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600 group-hover:bg-white">
                 <UserGroupIcon className="size-6" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <h2 className="text-lg font-semibold">{group.name}</h2>
+                <h2 className="text-lg font-semibold break-words">{group.name}</h2>
                 {group.academic_year && <p className="mt-1 break-words text-sm text-muted">{group.academic_year}</p>}
               </div>
             </div>
