@@ -25,11 +25,11 @@ export function CheckProfilesPage() {
   };
 
   return <div>
-    <header className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-6">
-      <div><p className="page-kicker">{t("phaseOne")}</p><h1 className="page-title mt-1">{t("profiles")}</h1><p className="page-description">{t("profilesDescription")}</p></div>
+    <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div><h1 className="page-title">{t("profiles")}</h1><p className="page-description">{t("profilesDescription")}</p></div>
       <button className="btn btn-primary" onClick={() => setCreating(true)}><PlusIcon className="size-4" />{t("newProfile")}</button>
     </header>
-    {creating && <form className="section-panel mb-6 grid gap-3 p-5 md:grid-cols-[1fr_2fr_auto]" onSubmit={(event) => {
+    {creating && <form className="section-panel mb-6 grid gap-3 p-5 xl:grid-cols-[1fr_2fr_auto]" onSubmit={(event) => {
       event.preventDefault();
       createProfile.mutate({ name, description: description || undefined }, { onSuccess: () => { setName(""); setDescription(""); setCreating(false); } });
     }}>

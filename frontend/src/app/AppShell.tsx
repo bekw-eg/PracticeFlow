@@ -1,11 +1,14 @@
-import { useState, type ComponentType, type SVGProps } from "react";
+import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRightStartOnRectangleIcon,
   Bars3Icon,
   ClipboardDocumentCheckIcon,
-  DocumentTextIcon,
+  BookOpenIcon,
+  AdjustmentsHorizontalIcon,
+  UserGroupIcon,
+  ChevronRightIcon,
   ShieldCheckIcon,
   Squares2X2Icon,
   UsersIcon,
@@ -27,6 +30,13 @@ export function AppShell() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (mobileOpen) closeButton.current?.focus();
+  }, [mobileOpen]);
+
   if (!user) return null;
 
   const documentCheckEnabled = user.features?.document_check_enabled ?? true;
@@ -34,12 +44,12 @@ export function AppShell() {
     ? [
         { to: "/review-groups", label: t("documentChecks:reviewGroups.title"), icon: UsersIcon },
         { to: "/document-checks", label: t("documentChecks:directChecks"), icon: ClipboardDocumentCheckIcon },
-        { to: "/check-profiles", label: t("documentChecks:profiles"), icon: ClipboardDocumentCheckIcon },
+        { to: "/check-profiles", label: t("documentChecks:profiles"), icon: AdjustmentsHorizontalIcon },
       ]
     : [];
   const teacherAcademicNav: NavigationItem[] = [
-    { to: "/disciplines", label: t("disciplines:title"), icon: DocumentTextIcon },
-    { to: "/groups", label: t("groups:myGroups"), icon: UsersIcon },
+    { to: "/disciplines", label: t("disciplines:title"), icon: BookOpenIcon },
+    { to: "/groups", label: t("groups:myGroups"), icon: UserGroupIcon },
   ];
   const navSections: NavigationSection[] = user.role === "TEACHER"
     ? [
@@ -56,7 +66,11 @@ export function AppShell() {
           ],
         }];
 
-  const closeMobile = () => setMobileOpen(false);
+  const closeMobile = () => {
+    if (!mobileOpen) return;
+    setMobileOpen(false);
+    menuToggle.current?.focus();
+  };
   const pageTitle = (pathname: string) => {
     if (pathname.startsWith("/disciplines")) return t("disciplines:title");
     if (pathname.startsWith("/review-groups")) return t("documentChecks:reviewGroups.title");
@@ -73,17 +87,17 @@ export function AppShell() {
 
   const sideContent = (
     <>
-      <div className="flex h-[82px] items-center justify-between border-b border-[var(--color-border)] px-5">
-        <BrandMark showPrinciple />
-        <button type="button" onClick={closeMobile} className="icon-button md:hidden" aria-label={t("common:closeMenu")}>
+      <div className="flex min-h-20 items-center justify-between px-5">
+        <BrandMark inverse />
+        <button ref={closeButton} type="button" onClick={closeMobile} className="icon-button text-white hover:bg-white/10 hover:text-white md:hidden" aria-label={t("common:closeMenu")}>
           <XMarkIcon className="size-5" />
         </button>
       </div>
-      <nav className="flex-1 overflow-y-auto px-3 py-5" aria-label={t("common:workspace")}>
+      <nav className="flex-1 overflow-y-auto overscroll-contain px-3 py-4" aria-label={t("common:workspace")}>
         {navSections.filter((section) => section.items.length > 0).map((section, index) => (
-          <div key={section.label} className={index > 0 ? "mt-6" : ""}>
-            <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.13em] text-[var(--color-muted)]">{section.label}</p>
-            <div className="space-y-0.5">
+          <div key={section.label} className={index > 0 ? "mt-8" : ""}>
+            <p className="px-3 pb-2 text-xs font-medium text-slate-400">{section.label}</p>
+            <div className="space-y-1">
               {section.items.map((item) => {
                 const NavIcon = item.icon;
                 return (
@@ -91,10 +105,12 @@ export function AppShell() {
                     key={item.to}
                     to={item.to}
                     onClick={closeMobile}
-                    className={({ isActive }) => `group relative flex min-h-10 items-center gap-3 rounded-[6px] px-3 py-2 text-sm font-semibold transition-colors ${isActive ? "bg-[var(--color-brand-50)] text-[var(--color-brand-700)] before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:bg-[var(--color-brand-600)]" : "text-[var(--color-ink-soft)] hover:bg-[var(--color-surface)] hover:text-[var(--color-ink)]"}`}
+                    className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive ? "bg-brand-600 text-white" : "text-slate-200 hover:bg-white/10 hover:text-white"
+                    }`}
                   >
-                    <NavIcon className="size-[18px]" aria-hidden="true" />
-                    <span className="truncate">{item.label}</span>
+                    <NavIcon className="size-5 shrink-0" aria-hidden="true" />
+                    <span className="break-words">{item.label}</span>
                   </NavLink>
                 );
               })}
@@ -102,13 +118,13 @@ export function AppShell() {
           </div>
         ))}
       </nav>
-      <div className="border-t border-[var(--color-border)] p-3">
-        <div className="rounded-[7px] bg-[var(--color-surface)] p-3">
+      <div className="border-t border-white/10 p-4">
+        <div className="px-1">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-[6px] border border-[var(--color-border)] bg-white text-sm font-bold text-[var(--color-brand-700)]">{user.full_name.slice(0, 1).toUpperCase()}</div>
-            <div className="min-w-0"><p className="truncate text-sm font-semibold text-[var(--color-ink)]">{user.full_name}</p><p className="truncate text-xs text-[var(--color-muted)]">{user.email}</p></div>
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-sm font-bold text-teal-900">{user.full_name.slice(0, 1).toUpperCase()}</div>
+            <div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{user.full_name}</p><p className="truncate text-xs text-slate-300">{user.email}</p></div>
           </div>
-          <button onClick={() => void logout()} className="mt-3 flex w-full items-center gap-2 rounded-[5px] px-2 py-1.5 text-xs font-semibold text-[var(--color-ink-soft)] transition-colors hover:bg-white hover:text-[var(--color-danger-500)]">
+          <button onClick={() => void logout()} className="mt-3 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white">
             <ArrowRightStartOnRectangleIcon className="size-4" />{t("auth:signOut")}
           </button>
         </div>
@@ -118,21 +134,48 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen bg-[var(--color-surface)] md:flex">
+      <a href="#workspace-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-white focus:p-3">
+        {t("common:skipToContent")}
+      </a>
       {mobileOpen && <button type="button" aria-label={t("common:closeMenu")} onClick={closeMobile} className="fixed inset-0 z-40 bg-[var(--color-ink)]/40 md:hidden" />}
-      <aside className={`fixed inset-y-0 left-0 z-50 flex w-[284px] flex-col border-r border-[var(--color-border)] bg-[var(--color-card)] shadow-[var(--shadow-float)] transition-transform duration-200 md:sticky md:top-0 md:h-screen md:w-[248px] md:translate-x-0 md:shadow-none ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>{sideContent}</aside>
+      <aside
+        id="workspace-menu"
+        onKeyDown={event => {
+          if (event.key === "Escape") closeMobile();
+        }}
+        className={`fixed inset-y-0 left-0 z-50 w-[min(86vw,288px)] shrink-0 flex-col bg-navy md:sticky md:top-0 md:flex md:h-dvh md:w-[244px] lg:w-[264px] ${mobileOpen ? "flex" : "hidden"}`}
+      >
+        {sideContent}
+      </aside>
       <main className="min-w-0 flex-1">
         <header className="sticky top-0 z-30 flex h-[64px] items-center justify-between border-b border-[var(--color-border)] bg-white px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <button type="button" onClick={() => setMobileOpen(true)} className="icon-button -ml-2 md:hidden" aria-label={t("common:openMenu")}><Bars3Icon className="size-6" /></button>
-            <div className="hidden min-w-0 sm:block"><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--color-muted)]">{t("common:workspace")}</p><p className="truncate text-base font-semibold tracking-[-0.01em] text-[var(--color-ink)] sm:text-lg">{pageTitle(location.pathname)}</p></div>
+            <button
+              ref={menuToggle}
+              type="button"
+              aria-controls="workspace-menu"
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen(true)}
+              className="icon-button -ml-2 md:hidden"
+              aria-label={t("common:openMenu")}
+            >
+              <Bars3Icon className="size-6" aria-hidden="true" />
+            </button>
+            <div className="hidden min-w-0 items-center gap-2 text-sm sm:flex">
+              <span className="hidden shrink-0 text-muted xl:inline">{t("common:workspace")}</span>
+              <ChevronRightIcon aria-hidden="true" className="hidden size-4 text-muted xl:block" />
+              <span className="truncate font-medium">{pageTitle(location.pathname)}</span>
+            </div>
+            <div className="hidden min-[380px]:flex sm:hidden"><BrandMark compact /></div>
           </div>
           <div className="flex items-center gap-1 sm:gap-2">
             <LanguageSwitcher /><OrganizationSwitcher /><NotificationBell />
-            <div className="hidden h-7 w-px bg-[var(--color-border)] lg:block" />
-            <div className="hidden items-center gap-2 pl-1 lg:flex"><div className="flex size-8 items-center justify-center rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] text-xs font-bold text-[var(--color-brand-700)]">{user.full_name.slice(0, 1).toUpperCase()}</div><span className="max-w-36 truncate text-sm font-medium text-[var(--color-ink-soft)]">{user.full_name}</span></div>
+            <span className="ml-2 hidden border-l border-border pl-4 text-sm font-medium text-ink-soft lg:block">
+              {t(`common:roles.${user.role}`)}
+            </span>
           </div>
         </header>
-        <div className="mx-auto max-w-[1480px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8"><Outlet /></div>
+        <div id="workspace-content" tabIndex={-1} className="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8"><Outlet /></div>
       </main>
     </div>
   );

@@ -2,7 +2,7 @@ import { GroupReportPanel } from "./GroupReportPanel";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
-import { ErrorState, LoadingState } from "../../components/ui/StateViews";
+import { EmptyState, ErrorState, LoadingState } from "../../components/ui/StateViews";
 import { PaginationControls } from "../../components/ui/PaginationControls";
 import { useLocaleFormatters } from "../../i18n/formatters";
 import { DocumentChecksGate } from "./DocumentChecksGate";
@@ -20,7 +20,7 @@ function GroupForm({ group, onSaved }: { group?: ReviewGroup; onSaved?: (group: 
     const data = new FormData(event.currentTarget);
     save.mutate({ name: String(data.get("name")).trim(), description: String(data.get("description")).trim() || null }, { onSuccess: onSaved });
   }}>
-    <h2 className="font-bold">{t(group ? "reviewGroups.edit" : "reviewGroups.create")}</h2>
+    <h2 className="text-lg font-semibold">{t(group ? "reviewGroups.edit" : "reviewGroups.create")}</h2>
     <label className="block text-sm font-semibold">{t("reviewGroups.name")}<input className="input mt-1 w-full" name="name" required maxLength={255} defaultValue={group?.name} /></label>
     <label className="block text-sm font-semibold">{t("reviewGroups.description")}<textarea className="input mt-1 w-full" name="description" maxLength={5000} defaultValue={group?.description ?? ""} /></label>
     {save.isError && <ErrorState compact error={save.error} />}
@@ -41,17 +41,21 @@ function ReviewGroups() {
   const groups = useReviewGroups(offsetOf(params));
   return <div>
     <header className="mb-6"><h1 className="page-title">{t("reviewGroups.title")}</h1><p className="page-description">{t("reviewGroups.descriptionHint")}</p></header>
-    <GroupForm onSaved={group => navigate(`/review-groups/${group.id}`)} />
-    {groups.isLoading && <LoadingState label={t("loadingChecks")} />}
-    {groups.isError && <ErrorState error={groups.error} onRetry={() => void groups.refetch()} />}
-    {groups.data && <section className="section-panel overflow-hidden">
-      {!groups.data.items.length && <p className="p-5">{t("reviewGroups.empty")}</p>}
-      <ul>{groups.data.items.map(group => <li className="border-b border-[var(--color-border)] p-5" key={group.id}>
-        <Link className="font-bold text-[var(--color-brand-700)]" to={`/review-groups/${group.id}`}>{group.name}</Link>
-        {group.description && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[var(--color-muted)]">{group.description}</p>}
-      </li>)}</ul>
-      <div className="p-4"><PaginationControls pagination={groups.data} onPageChange={offset => setParams({ offset: String(offset) })} isFetching={groups.isFetching} label={t("reviewGroups.title")} /></div>
-    </section>}
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(340px,2fr)_minmax(0,3fr)]">
+      <GroupForm onSaved={group => navigate(`/review-groups/${group.id}`)} />
+      <div className="min-w-0">
+        {groups.isLoading && <LoadingState label={t("loadingChecks")} />}
+        {groups.isError && <ErrorState error={groups.error} onRetry={() => void groups.refetch()} />}
+        {groups.data?.total === 0 && <EmptyState title={t("reviewGroups.empty")} />}
+        {!!groups.data?.total && <section className="section-panel overflow-hidden">
+          <ul>{groups.data.items.map(group => <li className="border-b border-[var(--color-border)] p-5" key={group.id}>
+            <Link className="break-words font-bold text-brand-700 hover:underline" to={`/review-groups/${group.id}`}>{group.name}</Link>
+            {group.description && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[var(--color-muted)]">{group.description}</p>}
+          </li>)}</ul>
+          <div className="p-4"><PaginationControls pagination={groups.data} onPageChange={offset => setParams({ offset: String(offset) })} isFetching={groups.isFetching} label={t("reviewGroups.title")} /></div>
+        </section>}
+      </div>
+    </div>
   </div>;
 }
 

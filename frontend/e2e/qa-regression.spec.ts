@@ -45,3 +45,30 @@ test("login shell exposes metadata and real non-indexable crawl-control assets",
   expect(sitemapBody).not.toContain("<!doctype html>");
   expect(sitemapBody).not.toMatch(/\/(admin|groups|reports|templates|profile)/);
 });
+
+test("mobile workspace keeps navigation and history actions accessible at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("teacher@demo.edu");
+  await page.getByLabel("Пароль").fill("Practice123!");
+  await page.getByRole("button", { name: "Войти", exact: true }).click();
+
+  const toggle = page.getByRole("button", { name: "Открыть меню" });
+  const groups = page.getByRole("link", { name: "Мои группы" });
+  await expect(toggle).toBeVisible();
+  await expect(groups).toBeHidden();
+  await toggle.click();
+  await expect(groups).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(groups).toBeHidden();
+
+  const refresh = page.getByRole("button", { name: "Обновить историю" });
+  await refresh.scrollIntoViewIfNeeded();
+  await expect(refresh).toBeInViewport({ ratio: 1 });
+  await refresh.click();
+  await toggle.click();
+  await groups.click();
+  await expect(page.getByRole("heading", { name: "Мои группы" })).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+});

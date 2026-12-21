@@ -50,7 +50,7 @@ function DisciplineForm({ discipline, groupIds = [], onSaved, onCancel }: {
     });
   }}>
     <fieldset disabled={save.isPending} className="space-y-4">
-      <h2 className="font-bold">{t(discipline ? "edit" : "create")}</h2>
+      <h2 className="text-lg font-semibold">{t(discipline ? "edit" : "create")}</h2>
       <label className="block text-sm font-semibold">{t("name")}<input name="name" className="input mt-1 w-full" required maxLength={255} defaultValue={discipline?.name} /></label>
       <label className="block text-sm font-semibold">{t("description")}<textarea name="description" className="input mt-1 w-full" maxLength={5000} defaultValue={discipline?.description ?? ""} /></label>
       <label className="block text-sm font-semibold">{t("academicYear")}<input name="academic_year" className="input mt-1 w-full" maxLength={20} defaultValue={discipline?.academic_year ?? ""} /></label>
@@ -93,16 +93,20 @@ export function DisciplinesPage() {
   const disciplines = useDisciplines(offsetOf(params), archived);
   return <div>
     <header className="mb-6"><h1 className="page-title">{t("title")}</h1><p className="page-description">{t("introduction")}</p></header>
-    <DisciplineForm onSaved={row => navigate(`/disciplines/${row.id}`)} />
-    <label className="mb-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={archived}
-      onChange={event => setParams({ archived: String(event.target.checked) })} />{t("archived")}</label>
-    {disciplines.isLoading && <LoadingState />}
-    {disciplines.isError && <CurriculumError error={disciplines.error} onRetry={() => void disciplines.refetch()} />}
-    {disciplines.data && <section className="section-panel overflow-hidden">
-      {!disciplines.data.items.length && <EmptyState title={t("empty")} description={t("emptyHint")} />}
-      <ul>{disciplines.data.items.map(row => <DisciplineRow key={row.id} discipline={row} />)}</ul>
-      <div className="p-4"><PaginationControls pagination={disciplines.data} onPageChange={offset => setParams({ archived: String(archived), offset: String(offset) })} isFetching={disciplines.isFetching} label={t("title")} /></div>
-    </section>}
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(340px,2fr)_minmax(0,3fr)]">
+      <DisciplineForm onSaved={row => navigate(`/disciplines/${row.id}`)} />
+      <div className="min-w-0">
+        <label className="mb-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={archived}
+          onChange={event => setParams({ archived: String(event.target.checked) })} />{t("archived")}</label>
+        {disciplines.isLoading && <LoadingState />}
+        {disciplines.isError && <CurriculumError error={disciplines.error} onRetry={() => void disciplines.refetch()} />}
+        {disciplines.data?.total === 0 && <EmptyState title={t("empty")} description={t("emptyHint")} />}
+        {!!disciplines.data?.total && <section className="section-panel overflow-hidden">
+          <ul>{disciplines.data.items.map(row => <DisciplineRow key={row.id} discipline={row} />)}</ul>
+          <div className="p-4"><PaginationControls pagination={disciplines.data} onPageChange={offset => setParams({ archived: String(archived), offset: String(offset) })} isFetching={disciplines.isFetching} label={t("title")} /></div>
+        </section>}
+      </div>
+    </div>
   </div>;
 }
 
