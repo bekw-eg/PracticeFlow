@@ -278,9 +278,17 @@
 .flight footer .flight-wrap { padding-block: 3.5rem; }
 .flight footer a:last-child { gap: .55rem; }
 
+@media (max-width: 1280px) {
+  .flight-bar nav { gap: 1rem; font-size: .875rem; }
+}
+
+@media (max-width: 1120px) {
+  .flight-bar nav a[href="#slides"] { display: none; }
+}
+
 @media (max-width: 1030px) {
   .flight-wrap { width: 91%; }
-  .flight-bar nav { font-size: .9rem; gap: 1rem; }
+  .flight-bar nav { font-size: .85rem; gap: .9rem; }
   .flight-actions { gap: .9rem; }
   .flight-copy .flight-actions { flex-wrap: wrap; }
   .flight-button { font-size: .95rem; padding: .95em 1.3em; gap: .7em; }
@@ -333,7 +341,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html:has(.flight) { scroll-behavior: smooth; }
+  html:has(.flight[data-paused="false"]) { scroll-behavior: smooth; }
   .flight-path { animation: arrive 1.15s var(--takeoff) both; }
   .flight-path img { animation: glide 5.5s ease-in-out infinite; }
   .flight-copy { animation: appear .75s var(--takeoff) both; }
@@ -341,7 +349,9 @@
   .flight-scene i { animation: twinkle 3s ease-in-out infinite; }
   .flight-scene i:nth-child(2) { animation-delay: -1s; }
   .flight-scene i:nth-child(3) { animation-delay: -2s; }
-  .flight-sky[data-paused="true"] :is(img, i, .flight-path) { animation-play-state: paused; }
+  .flight[data-paused="true"] :is(img, i, .flight-path) { animation-play-state: paused; }
+  .flight[data-paused="true"] :is(.flight-features article div, .flight-paper, .flight-chart, .flight-margins span, details[open] p),
+  .flight[data-paused="true"] .flight-lines::after { animation: none; }
   .flight-paper, .flight details[open] p { animation: appear .45s var(--takeoff); }
   .flight-chart { animation: draw .7s var(--takeoff); transform-origin: left; }
   .flight-margins span { animation: appear .55s .15s var(--takeoff) both; }

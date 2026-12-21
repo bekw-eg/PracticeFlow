@@ -8,6 +8,7 @@ import {
 import { PaperAirplaneIcon, PauseIcon, PlayIcon } from "@heroicons/react/24/solid";
 import { changeLocale } from "../../i18n";
 import { isLocale, supportedLocales } from "../../i18n/types";
+import { ReportExplorer, ReviewDecisions, GroupSlides } from "./ReviewStories";
 import graduate from "./graduate.webp";
 import "./landing.css";
 
@@ -20,18 +21,18 @@ function Logo() {
   </a>;
 }
 
-function Hero() {
+function Hero({ paused, onToggle }: { paused: boolean; onToggle: () => void }) {
   const { t, i18n } = useTranslation(["landing", "common", "auth"]);
-  const [paused, setPaused] = useState(false);
 
   return (
-    <header id="home" className="flight-sky" data-paused={paused}>
+    <header id="home" className="flight-sky">
       <div className="flight-wrap">
         <div className="flight-bar">
           <Logo />
           <nav aria-label={t("common:appName")}>
             <a href="#features">{t("features")}</a>
             <a href="#demo">{t("demo")}</a>
+            <a href="#slides">{t("reports")}</a>
             <a href="#questions">{t("faq")}</a>
           </nav>
           <div className="flight-actions">
@@ -80,7 +81,7 @@ function Hero() {
           type="button"
           className="flight-motion"
           aria-label={t(paused ? "resume" : "pause")}
-          onClick={() => setPaused(!paused)}
+          onClick={onToggle}
         >
           {paused ? <PlayIcon aria-hidden="true" /> : <PauseIcon aria-hidden="true" />}
         </button>
@@ -147,6 +148,7 @@ function SampleReview() {
 }
 
 export function LandingPage() {
+  const [paused, setPaused] = useState(false);
   const { t } = useTranslation("landing");
 
   useEffect(() => {
@@ -162,8 +164,8 @@ export function LandingPage() {
   }, []);
 
   return (
-    <div className="flight">
-      <Hero />
+    <div className="flight" data-paused={paused}>
+      <Hero paused={paused} onToggle={() => setPaused(!paused)} />
       <main>
         <section id="features" className="flight-wrap">
           <h2>{t("tools")}</h2>
@@ -177,11 +179,14 @@ export function LandingPage() {
             ))}
           </div>
         </section>
+        <ReportExplorer />
         <SampleReview />
+        <ReviewDecisions />
+        <GroupSlides />
         <section id="questions" className="flight-wrap">
           <h2>{t("questions")}</h2>
           <div>
-            {(["audience", "format", "grade", "access"] as const).map(key => (
+            {(["audience", "format", "grade", "questionSkip", "questionPrivacy", "questionArchive", "access"] as const).map(key => (
               <details key={key}>
                 <summary>{t(`${key}Q`)}<PlusIcon aria-hidden="true" /></summary>
                 <p>{t(`${key}A`)}</p>

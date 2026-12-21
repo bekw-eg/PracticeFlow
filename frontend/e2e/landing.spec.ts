@@ -40,3 +40,32 @@ test("mobile landing respects reduced motion and language preferences", async ({
   await page.getByRole("link", { name: "Get started" }).click();
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
 });
+
+test("guests can compare formatting and browse the sample group slides", async ({ page }) => {
+  await page.goto("/");
+  const report = page.getByRole("region", { name: "Что видно в отчёте" });
+  await expect(report.getByText("14 пт")).toBeVisible();
+  await report.getByRole("button", { name: "Левое поле" }).click();
+  await expect(report.getByText("10 мм")).toBeVisible();
+  await expect(report.getByText("20 мм")).toBeVisible();
+  const spacing = report.getByRole("button", { name: "Межстрочный интервал" });
+  await spacing.click();
+  await expect(spacing).toHaveAttribute("aria-pressed", "true");
+  await expect(report.getByText("1,5")).toBeVisible();
+
+  await page.getByRole("link", { name: "Сводка по группе" }).click();
+  await expect(page).toHaveURL(/#slides$/);
+  const slides = page.getByRole("region", { name: "Разбор ошибок на занятии" });
+  const next = slides.getByRole("button", { name: "Следующий слайд" });
+  await next.click();
+  await expect(slides.getByText("Пример со второй страницы")).toBeVisible();
+  await expect(slides.getByText("20 мм")).toBeVisible();
+  await next.click();
+  await expect(slides.getByText("Совет преподавателя")).toBeVisible();
+  await next.click();
+  await expect(slides.getByText("1 / 3")).toBeVisible();
+  await slides.getByRole("button", { name: "Предыдущий слайд" }).click();
+  await expect(slides.getByText("3 / 3")).toBeVisible();
+  await page.getByText("Попадут ли имена студентов в презентацию?").click();
+  await expect(page.getByText(/Перед скачиванием просмотрите свой текст/)).toBeVisible();
+});
