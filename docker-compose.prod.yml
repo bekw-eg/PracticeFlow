@@ -52,6 +52,8 @@ services:
         condition: service_healthy
     environment:
       ENV: production
+      RUN_MIGRATIONS: "false"
+      RUN_SEED: "false"
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
       DATABASE_POOL_SIZE: ${DATABASE_POOL_SIZE:?DATABASE_POOL_SIZE is required}
       DATABASE_MAX_OVERFLOW: ${DATABASE_MAX_OVERFLOW:?DATABASE_MAX_OVERFLOW is required}

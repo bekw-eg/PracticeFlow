@@ -1,17 +1,60 @@
 """Bounded embedded raster images and Word list labels for the private preview."""
 import base64
-import io
 import posixpath
 import re
+import struct
 from urllib.parse import unquote
 
-from PIL import Image, UnidentifiedImageError
+import pyvips
 
 from app.services.document_analyzer import NS, W, _attr, _number, _xml
 
 R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 WP = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
 V = "urn:schemas-microsoft-com:vml"
+
+
+def _bitmap(data):
+    # libvips binary wheels omit BMP. Accept uncompressed Windows BGR/BGRX rows.
+    if len(data) < 54:
+        return None
+    offset, header, width, height, planes, bits, compression = struct.unpack_from("<IIiiHHI", data, 10)
+    if (header < 40 or offset < 14 + header or width <= 0 or not height or planes != 1
+            or bits not in (24, 32) or compression or width * abs(height) > 16_000_000):
+        return None
+    channels = bits // 8
+    stride = (width * channels + 3) & ~3
+    if offset + stride * abs(height) > len(data):
+        return None
+    rows = pyvips.Image.new_from_memory(data[offset:], stride, abs(height), 1, "uchar")
+    pixels = rows.crop(0, 0, width * channels, abs(height)).bandfold(factor=channels)
+    rgb = pixels[2].bandjoin([pixels[1], pixels[0]]).copy(interpretation="srgb")
+    return rgb.flipver() if height > 0 else rgb
+
+
+def _raster_preview(data):
+    # Only invoke known raster loaders. Never auto-detect XML, PDF or SVG.
+    if data.startswith(b"BM"):
+        image = _bitmap(data)
+    else:
+        loaders = {
+            b"\x89PNG\r\n\x1a\n": "png", b"\xff\xd8\xff": "jpeg",
+            b"GIF87a": "gif", b"GIF89a": "gif", b"II*\0": "tiff", b"MM\0*": "tiff",
+        }
+        kind = next((name for magic, name in loaders.items() if data.startswith(magic)), None)
+        if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+            kind = "webp"
+        if not kind:
+            return None
+        loader = getattr(pyvips.Image, kind + "load_buffer")
+        image = loader(data, access="sequential", fail_on="error")
+    if image is None or image.width * image.height > 16_000_000 or image.bands > 5:
+        return None
+    scale = 2048 / max(image.width, image.height)
+    if scale < 1:
+        image = image.resize(scale)
+    image = image.colourspace("srgb")
+    return image.pngsave_buffer(keep=0), image.width, image.height
 
 
 def embedded_images(package, document, scope):
@@ -48,22 +91,15 @@ def embedded_images(package, document, scope):
             if package.getinfo(path).file_size > 8 * 1024 * 1024 or budget <= 0:
                 continue
             try:
-                with Image.open(io.BytesIO(package.read(path))) as image:
-                    if image.format not in {"PNG", "JPEG", "GIF", "BMP", "TIFF", "WEBP"}:
-                        continue
-                    if image.width * image.height > 16_000_000:
-                        continue
-                    image.seek(0)
-                    image.thumbnail((2048, 2048))
-                    converted = image.convert("RGBA")
-                    encoded = io.BytesIO()
-                    converted.save(encoded, format="PNG")
-                    data = encoded.getvalue()
-                    if len(data) > budget:
-                        continue
-                    budget -= len(data)
-                    cache[path] = (base64.b64encode(data).decode("ascii"), converted.width, converted.height)
-            except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+                preview = _raster_preview(package.read(path))
+                if preview is None:
+                    continue
+                data, width, height = preview
+                if len(data) > budget:
+                    continue
+                budget -= len(data)
+                cache[path] = (base64.b64encode(data).decode("ascii"), width, height)
+            except (pyvips.Error, OSError, ValueError):
                 continue
         if cache[path] is None:
             continue

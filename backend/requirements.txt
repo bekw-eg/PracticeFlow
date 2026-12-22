@@ -22,7 +22,9 @@ lxml==6.1.1
 Mako==1.4.1
 MarkupSafe==3.0.3
 packaging==26.3
-pillow==13.0.0
+pypng==0.20220715.0
+pyvips==3.2.0
+pyvips-binary==8.18.8
 pluggy==1.6.0
 psycopg==3.3.6
 psycopg-binary==3.3.6

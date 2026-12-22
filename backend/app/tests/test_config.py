@@ -139,3 +139,12 @@ def test_production_requires_a_separate_audit_pepper_and_explicit_retention():
 def test_production_requires_complete_private_s3_storage_configuration(overrides, message):
     with pytest.raises(ValidationError, match=message):
         _production_settings(**overrides)
+
+
+@pytest.mark.parametrize("origin", [
+    "http://localhost:5173", "https://*.example", "https://example.org/path",
+    "https://user@example.org", "https://example.org:invalid",
+])
+def test_rejects_unsafe_production_origins(origin):
+    with pytest.raises(ValidationError, match="HTTPS origins|Port"):
+        _production_settings(CORS_ORIGINS=[origin])

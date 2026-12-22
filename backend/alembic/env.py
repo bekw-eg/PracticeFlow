@@ -1,6 +1,7 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
+from sqlalchemy import engine_from_config, event
+from sqlalchemy.schema import DropTable
 from sqlalchemy import pool
 
 from alembic import context
@@ -56,6 +57,30 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+# These historical upgrades are irreversible. Keep the check in the same
+# PostgreSQL transaction as the DDL so earlier changes roll back on failure.
+_RETIRED_TABLES = {
+    "comments", "export_jobs", "report_writing_snapshots", "report_versions",
+    "reports", "internships", "template_versions", "templates", "files",
+    "student_document_submissions", "assignment_students", "document_check_assignments",
+}
+
+
+def protect_retired_data(conn, clauseelement, multiparams, params, execution_options):
+    if not isinstance(clauseelement, DropTable):
+        return
+    name = clauseelement.element.name
+    if name not in _RETIRED_TABLES:
+        return
+    table = conn.dialect.identifier_preparer.format_table(clauseelement.element)
+    conn.exec_driver_sql(f"LOCK TABLE {table} IN ACCESS EXCLUSIVE MODE")
+    if conn.exec_driver_sql(f"SELECT EXISTS (SELECT 1 FROM {table})").scalar_one():
+        raise RuntimeError(
+            f"Refusing to drop nonempty {name}. Keep the previous release and "
+            "verify a backup and data preservation plan before upgrading."
+        )
+
+
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode.
 
@@ -70,6 +95,7 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
+        event.listen(connection, "before_execute", protect_retired_data)
         context.configure(
             connection=connection, target_metadata=target_metadata
         )
