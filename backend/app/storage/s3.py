@@ -10,8 +10,10 @@ import time
 import uuid
 from contextlib import suppress
 from typing import BinaryIO, Iterator, cast
+from urllib.parse import quote, urlsplit
 
 import boto3
+import httpx
 from boto3.s3.transfer import TransferConfig
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
@@ -105,6 +107,12 @@ class S3StorageService(StorageService):
         result = "failure"
         write_id = uuid.uuid4().hex
         try:
+            endpoint = (settings.S3_ENDPOINT_URL or "").rstrip("/")
+            if urlsplit(endpoint).path == "/storage/v1/s3":
+                # Supabase S3 accepts conditional PUT but can replace an existing object.
+                self._create_supabase_object(endpoint, key, data, content_type)
+                result = "success"
+                return key
             # A single conditional PUT accepts the bounded staged stream.
             # No preflight HEAD race, public ACL, or presigned URL is involved.
             self.client.put_object(
@@ -124,6 +132,31 @@ class S3StorageService(StorageService):
             raise self._unavailable(exc) from exc
         finally:
             metrics.observe_storage_operation("s3", "upload", result, time.perf_counter() - started)
+
+    def _create_supabase_object(self, endpoint: str, key: str, data: BinaryIO, content_type: str) -> None:
+        secret = settings.SUPABASE_SECRET_KEY
+        if not secret:
+            raise StorageUnavailableError("Supabase backend key missing")
+        url = f"{endpoint.removesuffix('/s3')}/object/{quote(self.bucket, safe='')}/{quote(key)}"
+        try:
+            response = httpx.post(
+                url, content=data, timeout=30, follow_redirects=False,
+                headers={"apikey": secret, "x-upsert": "false", "Content-Type": content_type},
+            )
+        except httpx.HTTPError:
+            raise StorageUnavailableError("Private storage unavailable") from None
+        if response.is_success:
+            return
+        if response.status_code in (400, 409):
+            try:
+                detail = response.json()
+            except ValueError:
+                detail = None
+            if isinstance(detail, dict) and (
+                detail.get("code") == "KeyAlreadyExists" or detail.get("error") == "Duplicate"
+            ):
+                raise StorageObjectExistsError("Private object already exists")
+        raise StorageUnavailableError("Private storage unavailable")
 
     def _remove_failed_new_object(self, key: str, write_id: str) -> None:
         # A remote PUT may succeed before its acknowledgement is lost. Only a

@@ -52,6 +52,7 @@ services:
         condition: service_healthy
     environment:
       ENV: production
+      PGOPTIONS: ${PGOPTIONS:-}
       RUN_MIGRATIONS: "false"
       RUN_SEED: "false"
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
@@ -113,6 +114,7 @@ services:
       TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:?TRUSTED_PROXY_IPS is required}
       FRONTEND_URL: ${FRONTEND_URL:?FRONTEND_URL is required}
       STORAGE_BACKEND: s3
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
       S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:?S3_ENDPOINT_URL is required}
       S3_BUCKET: ${S3_BUCKET:?S3_BUCKET is required}
       S3_REGION: ${S3_REGION:?S3_REGION is required}
@@ -155,6 +157,7 @@ services:
         condition: service_healthy
     environment:
       ENV: production
+      PGOPTIONS: ${PGOPTIONS:-}
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
       DATABASE_POOL_SIZE: ${DATABASE_POOL_SIZE:?DATABASE_POOL_SIZE is required}
       DATABASE_MAX_OVERFLOW: ${DATABASE_MAX_OVERFLOW:?DATABASE_MAX_OVERFLOW is required}
@@ -208,6 +211,7 @@ services:
       LOCAL_PLAGIARISM_MAX_INDEXED_WORDS: ${LOCAL_PLAGIARISM_MAX_INDEXED_WORDS:?LOCAL_PLAGIARISM_MAX_INDEXED_WORDS is required}
       TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:?TRUSTED_PROXY_IPS is required}
       STORAGE_BACKEND: s3
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
       S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:?S3_ENDPOINT_URL is required}
       S3_BUCKET: ${S3_BUCKET:?S3_BUCKET is required}
       S3_REGION: ${S3_REGION:?S3_REGION is required}
