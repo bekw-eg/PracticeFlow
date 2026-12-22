@@ -25,7 +25,7 @@ packaging==26.3
 pypng==0.20220715.0
 pyvips==3.2.0
 pyvips-binary==8.18.8
-pluggy==1.6.0
+pluggy==1.7.0
 psycopg==3.3.6
 psycopg-binary==3.3.6
 pycparser==3.0
