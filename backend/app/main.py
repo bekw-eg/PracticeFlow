@@ -21,7 +21,13 @@ from app.rate_limit.dependencies import get_login_rate_limiter, get_resource_gua
 from app.resource_protection import ResourceGuard
 from app.storage import get_storage_service
 
-app = FastAPI(title=settings.PROJECT_NAME, openapi_url=f"{settings.API_V1_PREFIX}/openapi.json")
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    debug=False,
+    openapi_url=None if settings.is_production else f"{settings.API_V1_PREFIX}/openapi.json",
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None if settings.is_production else "/redoc",
+)
 configure_structured_logging(settings.LOG_LEVEL)
 configure_error_tracking(settings.SENTRY_DSN, settings.SENTRY_ENVIRONMENT or settings.ENV)
 

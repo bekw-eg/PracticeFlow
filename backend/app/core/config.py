@@ -234,6 +234,14 @@ class Settings(BaseSettings):
             raise ValueError("Production S3 storage requires an HTTPS endpoint with S3_VERIFY_TLS=true")
         if "*" in self.CORS_ORIGINS:
             raise ValueError("Wildcard CORS origins are not allowed in production")
+        for origin in self.CORS_ORIGINS:
+            parsed = urlparse(origin)
+            if (
+                not parsed.hostname or parsed.scheme != "https" or parsed.username is not None
+                or "*" in origin or any(char.isspace() for char in origin)
+                or origin != f"https://{parsed.netloc}" or parsed.port == 0
+            ):
+                raise ValueError("Production CORS requires exact HTTPS origins")
         if not trusted_proxy_networks:
             raise ValueError("Production requires TRUSTED_PROXY_IPS with the explicit proxy IPs/CIDRs")
         if self.MFA_TOTP_ENCRYPTION_KEY == _DEV_MFA_FERNET_KEY:

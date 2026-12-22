@@ -220,24 +220,37 @@ docker compose --project-name "$E2E_PROJECT" -f docker-compose.e2e.yml down --vo
 
 Создайте deployment env вне Git.
 
+При обновлении сохраните существующий файл окружения. Копируйте шаблон только при первой установке.
+Перед миграцией остановите запись, сделайте согласованный бэкап PostgreSQL и S3 и проверьте восстановление в изолированном окружении.
+Выполняйте миграцию один раз из образа выбранного коммита. API и worker проверяют актуальность схемы при запуске.
+Ревизии `9b0c1d2e3f4a` и `9c1d2e3f4a5b` необратимы. Если Alembic обнаружит данные в удаляемых таблицах, транзакция откатится.
+Оставьте предыдущую версию и согласуйте перенос данных. Не очищайте таблицы и не используйте `stamp`.
+После успешного необратимого обновления для отката восстановите проверенную копию вместе с предыдущими образами.
+Используйте точные HTTPS origins без пути. Проверьте сертификат, Secure/HttpOnly и SameSite у refresh cookie через публичный домен.
+В production отключены Swagger, ReDoc и OpenAPI.
+
 Windows PowerShell:
 
 ```powershell
-Copy-Item .env.production.example .env.production
+if (!(Test-Path .env.production)) { Copy-Item .env.production.example .env.production }
 # Заполните обязательные пустые значения в .env.production.
 [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLower()
 docker compose --env-file .env.production -f docker-compose.prod.yml -f deployment/caddy/docker-compose.caddy.yml config --quiet
-docker compose --env-file .env.production -f docker-compose.prod.yml -f deployment/caddy/docker-compose.caddy.yml up -d --build
+if ($LASTEXITCODE) { throw "Deployment stopped" }
+docker compose --env-file .env.production -f docker-compose.prod.yml -f deployment/caddy/docker-compose.caddy.yml run --rm --build backend alembic upgrade head
+if ($LASTEXITCODE) { throw "Deployment stopped" }
+docker compose --env-file .env.production -f docker-compose.prod.yml -f deployment/caddy/docker-compose.caddy.yml up -d --build --wait
 ```
 
 Linux/macOS:
 
 ```bash
-cp .env.production.example .env.production
+test -e .env.production || cp .env.production.example .env.production
 # Заполните обязательные пустые значения; JWT_SECRET_KEY можно создать так:
 openssl rand -hex 32
-docker compose --env-file .env.production -f docker-compose.prod.yml -f deployment/caddy/docker-compose.caddy.yml config --quiet
-docker compose --env-file .env.production -f docker-compose.prod.yml -f deployment/caddy/docker-compose.caddy.yml up -d --build
+docker compose --env-file .env.production -f docker-compose.prod.yml -f deployment/caddy/docker-compose.caddy.yml config --quiet &&
+docker compose --env-file .env.production -f docker-compose.prod.yml -f deployment/caddy/docker-compose.caddy.yml run --rm --build backend alembic upgrade head &&
+docker compose --env-file .env.production -f docker-compose.prod.yml -f deployment/caddy/docker-compose.caddy.yml up -d --build --wait
 ```
 
 Обязательные production значения:

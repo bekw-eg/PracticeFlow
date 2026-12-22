@@ -17,6 +17,7 @@ from typing import Literal, NoReturn
 from urllib.parse import quote
 
 import qrcode  # type: ignore[import-untyped]
+from qrcode.image.pure import PyPNGImage  # type: ignore[import-untyped]
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import HTTPException, status
 from sqlalchemy import select
@@ -205,9 +206,9 @@ class MfaService:
         issuer = quote(settings.PROJECT_NAME, safe="")
         label = quote(f"{settings.PROJECT_NAME}:{challenge.user_id}", safe="")
         otpauth_uri = f"otpauth://totp/{label}?secret={secret}&issuer={issuer}&algorithm=SHA1&digits=6&period=30"
-        image = qrcode.make(otpauth_uri)
+        image = qrcode.make(otpauth_uri, image_factory=PyPNGImage)
         buffer = io.BytesIO()
-        image.save(buffer, format="PNG")
+        image.save(buffer)
         data_url = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
         return challenge, secret, data_url
 
