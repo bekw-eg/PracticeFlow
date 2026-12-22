@@ -153,6 +153,7 @@ class Settings(BaseSettings):
     # S3 is deliberately opt-in. Development/test keep the local backend,
     # while production must make the S3 choice and every credential explicit.
     S3_ENDPOINT_URL: str | None = None
+    SUPABASE_SECRET_KEY: str | None = Field(default=None, repr=False)
     S3_BUCKET: str | None = None
     S3_REGION: str | None = None
     S3_ACCESS_KEY_ID: str | None = None
@@ -191,6 +192,9 @@ class Settings(BaseSettings):
             endpoint = urlparse(self.S3_ENDPOINT_URL or "")
             if endpoint.scheme not in {"http", "https"} or not endpoint.netloc:
                 raise ValueError("S3_ENDPOINT_URL must be an absolute http(s) URL")
+            if endpoint.path.rstrip("/") == "/storage/v1/s3":
+                if not (self.SUPABASE_SECRET_KEY or "").strip():
+                    raise ValueError("Supabase Storage requires a backend secret for exclusive uploads")
         if not self.is_production:
             return self
 
